@@ -1,7 +1,7 @@
 /*
 VOICE   calm, quiet, unhurried — almost nothing on the page
-IDEA    a clear blue sky with a few clouds drifting across it
-PICTURE the sky itself: a soft gradient at the top of every page, clouds moving slowly
+IDEA    a clear blue sky with thin, natural cloud wisps
+PICTURE the sky itself: a soft gradient at the top of every page, noise-made wisps drifting slowly
 COLOUR  white and pale sky blue; one deeper blue for links and actions; night sky in dark mode
 TYPE    Fraunces light for headings, Figtree for text, small sizes, lots of air
 LAYOUT  one narrow column, no boxes, no fills; things separated by space and hairlines
@@ -17,15 +17,17 @@ LAYOUT  one narrow column, no boxes, no fills; things separated by space and hai
   --mute: light-dark(#6b7a90, #93a3bb);
   --blue: light-dark(#3a76c4, #8dbaf0);
   --line: light-dark(#e6ecf4, #1c2a44);
-  --sky-top: light-dark(#a9cdf2, #0f2142);
+  --sky-top: light-dark(#94c1f0, #0f2142);
   --sky-mid: light-dark(#d6e8fa, #0d1a33);
-  --cloud: light-dark(#ffffff, #23365a);
+  --wisp-far: .55;
+  --wisp-near: .85;
   --serif: 'Fraunces Variable', Georgia, serif;
   --sans: 'Figtree', system-ui, sans-serif;
   --col: 720px;
 }
 :root[data-theme='light'] { color-scheme: light; }
-:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='dark'] { color-scheme: dark; --wisp-far: .1; --wisp-near: .16; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --wisp-far: .1; --wisp-near: .16; } }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 80px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }

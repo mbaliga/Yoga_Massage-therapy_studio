@@ -30,7 +30,8 @@ npm run build      # outputs ./dist
 npm run deploy     # build + wrangler deploy (needs `npx wrangler login` once)
 ```
 
-`PREVIEW=1 npm run build` produces flat `.html` files for single-file previews.
+`PREVIEW=1 npm run build` produces flat `.html` files for previews.
+`npm run single` writes `dist-single/kris-health.html`: the whole site in one self-contained file (pages switch in place).
 
 ## Domain: Porkbun → Cloudflare
 

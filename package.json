@@ -7,11 +7,15 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "astro build && wrangler deploy"
+    "deploy": "astro build && wrangler deploy",
+    "single": "node scripts/single-file.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.1",
     "@fontsource/figtree": "^5.3.1",
     "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

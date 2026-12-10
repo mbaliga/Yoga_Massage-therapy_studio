@@ -70,11 +70,15 @@ export const bookingWindowDays = 21;
 export const money = (n: number) =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency: site.currency, maximumFractionDigits: 0 }).format(n);
 
-// Clean URLs in production, flat .html files in the preview build.
-const preview = typeof process !== 'undefined' && process.env?.PREVIEW === '1';
+// Link helper. Production: clean URLs. PREVIEW=1: flat .html files. SINGLE=1: in-page views (#yoga, #book--yoga-private).
+const env = typeof process !== 'undefined' ? process.env ?? {} : {};
+const mode = env.SINGLE === '1' ? 'single' : env.PREVIEW === '1' ? 'preview' : 'prod';
 export const u = (path: string) => {
-  if (!preview) return path;
-  if (path === '/') return '/index.html';
   const [p, hash] = path.split('#');
-  return p + '.html' + (hash ? '#' + hash : '');
+  if (mode === 'single') {
+    const view = p === '/' ? 'home' : p.slice(1).replace(/\//g, '-');
+    return '#' + view + (hash ? '--' + hash : '');
+  }
+  if (mode === 'preview') return (p === '/' ? '/index' : p) + '.html' + (hash ? '#' + hash : '');
+  return path;
 };

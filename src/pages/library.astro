@@ -25,11 +25,8 @@ const kinds = [...new Set(items.map((i) => i.kind))];
   </section>
 </Base>
 <script>
-  const btns = document.querySelectorAll<HTMLButtonElement>('.tags button');
-  btns.forEach((b) => b.addEventListener('click', () => {
-    btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    document.querySelectorAll<HTMLElement>('.items li').forEach((li) => { li.hidden = !!b.dataset.k && li.dataset.k !== b.dataset.k; });
-  }));
+  import { initLibrary } from '../scripts/library';
+  initLibrary();
 </script>
 <style>
   .tags { display: flex; gap: 6px 22px; flex-wrap: wrap; margin: 32px 0 8px; }

@@ -18,7 +18,7 @@ const fmt = { 'in-person': 'In person', online: 'Online' } as const;
     <p class="mute kicker">{svc.name}</p>
     <h1>{title}</h1>
     <p class="lede">{intro}</p>
-    <a class="btn" href={u('/book') + '#' + svc.offers[0].id}>Book {svc.name.toLowerCase()}</a>
+    <a class="btn" href={u('/book#' + svc.offers[0].id)}>Book {svc.name.toLowerCase()}</a>
     {site.draft && <p class="note">Draft: copy and prices are placeholders.</p>}
   </section>
 
@@ -37,7 +37,7 @@ const fmt = { 'in-person': 'In person', online: 'Online' } as const;
         <li class="offer">
           <div><h3>{o.label}</h3><span class="mute">{o.minutes} min · {o.formats.map((f) => fmt[f]).join(' or ')}</span></div>
           <span class="price">{money(o.price)}</span>
-          <a class="act" href={u('/book') + '#' + o.id}>Book</a>
+          <a class="act" href={u('/book#' + o.id)}>Book</a>
         </li>
       ))}
     </ul>
