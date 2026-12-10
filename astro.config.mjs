@@ -5,6 +5,6 @@ const preview = process.env.PREVIEW === '1';
 
 export default defineConfig({
   site: 'https://kris.health',
-  build: { format: preview ? 'file' : 'directory' },
+  build: { format: preview ? 'file' : 'directory', assets: preview ? 'assets' : '_astro' },
   trailingSlash: preview ? 'ignore' : 'never',
 });
