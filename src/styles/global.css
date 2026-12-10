@@ -30,7 +30,7 @@ LAYOUT  one narrow column, no boxes, no fills; things separated by space and hai
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --wisp-far: .1; --wisp-near: .16; } }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 80px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+body { transition: background-color .5s ease, color .5s ease; margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 300; line-height: 1.15; margin: 0 0 .6em; text-wrap: balance; font-variation-settings: 'SOFT' 100, 'opsz' 72; }
 h1 { font-size: clamp(34px, 4.6vw, 52px); }

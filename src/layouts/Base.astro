@@ -19,6 +19,15 @@ const year = new Date().getFullYear();
   <meta property="og:title" content={pageTitle} />
   <meta property="og:description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script is:inline>
+    // Set the theme before first paint: saved choice, else the device setting.
+    (() => {
+      let t = null;
+      try { t = localStorage.getItem('theme'); } catch {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
 </head>
 <body>
   <div class="page">
@@ -31,6 +40,10 @@ const year = new Date().getFullYear();
         ))}
         <a class="book" href={u('/book')} aria-current={current === 'book' ? 'page' : undefined}>Book</a>
       </nav>
+      <button class="theme" type="button" aria-label="Switch to dark mode" data-theme-toggle>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" /></svg>
+      </button>
     </header>
     <main><slot /></main>
   </div>
@@ -56,19 +69,49 @@ const year = new Date().getFullYear();
     import { initNewsletter } from '../scripts/newsletter';
     initNewsletter();
   </script>
+
+  <script is:inline>
+    (() => {
+      const root = document.documentElement;
+      const btn = document.querySelector('[data-theme-toggle]');
+      const label = () => btn && btn.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+      label();
+      btn && btn.addEventListener('click', () => {
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+        label();
+      });
+      // Follow the device setting until the visitor picks one.
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+        let saved = null;
+        try { saved = localStorage.getItem('theme'); } catch {}
+        if (!saved) { root.dataset.theme = e.matches ? 'dark' : 'light'; label(); }
+      });
+    })();
+  </script>
 </body>
 </html>
 
 <style>
   .page { position: relative; isolation: isolate; }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 84px; flex-wrap: wrap; }
+  .bar { display: flex; align-items: center; gap: 24px; min-height: 84px; flex-wrap: wrap; }
   .mark { font-family: var(--serif); font-weight: 300; font-size: 22px; text-decoration: none; letter-spacing: .01em; }
-  nav { display: flex; gap: 28px; flex-wrap: wrap; }
+  nav { display: flex; gap: 28px; flex-wrap: wrap; margin-left: auto; }
   nav a { text-decoration: none; color: var(--ink); opacity: .7; font-size: 16px; padding: 8px 0; transition: opacity .3s; }
   nav a:hover, nav a[aria-current] { opacity: 1; }
   nav a[aria-current] { box-shadow: inset 0 -1px currentColor; }
   nav .book { color: var(--blue); opacity: 1; font-weight: 500; }
-  @media (max-width: 640px) { .bar { padding-block: 14px; } nav { gap: 20px; width: 100%; } }
+  nav { align-items: center; }
+  .bar { gap: 24px 20px; }
+  .theme { width: 40px; height: 40px; margin-left: -10px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--ink); opacity: .7; cursor: pointer; display: grid; place-items: center; transition: opacity .3s, transform .5s ease; }
+  .theme:hover { opacity: 1; transform: rotate(-20deg); }
+  .theme svg { grid-area: 1 / 1; width: 19px; height: 19px; transition: opacity .4s, transform .5s ease; }
+  .moon { fill: currentColor; }
+  .sun { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .sun circle { fill: currentColor; stroke: none; }
+  :global([data-theme='dark']) .moon, :global(:root:not([data-theme='dark'])) .sun { opacity: 0; transform: rotate(-60deg) scale(.6); }
+  @media (max-width: 640px) { .theme { margin-left: auto; order: 2; } nav { order: 3; } }
+  @media (max-width: 640px) { .bar { padding-block: 14px; gap: 6px 20px; } nav { gap: 20px; width: 100%; } }
   .foot { padding-block: 80px 40px; display: grid; gap: 48px; }
   .sub { max-width: 440px; }
   .sub label { display: block; font-family: var(--serif); font-weight: 300; font-size: 24px; margin-bottom: 14px; }
