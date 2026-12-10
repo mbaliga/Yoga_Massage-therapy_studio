@@ -11,26 +11,18 @@ const { Content } = await render(post);
 const date = post.data.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 ---
 <Base title={post.data.title} description={post.data.summary} current="journal">
-  <article class="band wrap post">
-    <a class="back mute" href={u('/journal')}>← Journal</a>
-    <p class="meta"><span>{post.data.theme}</span> · <time datetime={post.data.date.toISOString()}>{date}</time></p>
+  <article class="col sec">
+    <a class="mute back" href={u('/journal')}>← Journal</a>
+    <p class="mute meta">{post.data.theme} · <time datetime={post.data.date.toISOString()}>{date}</time></p>
     <h1>{post.data.title}</h1>
-    <p class="lede">{post.data.summary}</p>
-    {post.data.sample && <p class="note">Sample post, written to show the format.</p>}
+    {post.data.sample && <p class="note">Sample post, to show the format.</p>}
     <div class="body"><Content /></div>
-    <div class="end">
-      <p>Want to practise together?</p>
-      <a class="btn rose" href={u('/book')}>Book a session</a>
-    </div>
+    <a class="act" href={u('/book')}>Book a session</a>
   </article>
 </Base>
 <style>
-  .post { max-width: 760px; }
-  .back { text-decoration: none; font-weight: 500; display: inline-block; margin-bottom: 32px; }
-  .meta { color: var(--rose); font-weight: 600; }
-  .body { margin-top: 40px; font-size: 19px; line-height: 1.75; }
-  .body :global(p) { margin-bottom: 1.2em; }
-  .body :global(strong) { font-weight: 600; }
-  .end { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .end p { margin: 0; font-family: var(--serif); font-size: 24px; }
+  .back { text-decoration: none; font-size: 15px; display: inline-block; margin-bottom: 40px; }
+  .meta { font-size: 14px; margin-bottom: 8px; }
+  .body { margin: 40px 0 48px; font-size: 18px; line-height: 1.8; }
+  .body :global(strong) { font-weight: 500; }
 </style>

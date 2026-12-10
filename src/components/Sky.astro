@@ -1,0 +1,31 @@
+---
+// A soft sky with a few clouds drifting slowly. Sits behind the top of every page.
+interface Props { tall?: boolean }
+const { tall = false } = Astro.props;
+// [top %, scale, opacity, duration s, delay s]
+const clouds: [number, number, number, number, number][] = [
+  [14, 1.1, 0.95, 140, -20],
+  [34, 0.7, 0.8, 180, -95],
+  [8, 0.55, 0.7, 210, -150],
+  [48, 0.9, 0.75, 160, -60],
+  [26, 0.45, 0.6, 240, -200],
+];
+---
+<div class={`sky ${tall ? 'tall' : ''}`} aria-hidden="true">
+  {clouds.map(([top, s, o, d, delay]) => (
+    <svg class="cloud" viewBox="0 0 220 90" style={`top:${top}%;width:${Math.round(260 * s)}px;opacity:${o};animation-duration:${d}s;animation-delay:${delay}s`}>
+      <path d="M38 82c-20 0-34-12-34-28s14-28 32-28c4-14 18-24 34-24 15 0 28 8 34 20 6-4 13-6 21-6 20 0 36 14 37 32 15 2 26 12 26 24 0 6-5 10-12 10z" fill="var(--cloud)" />
+    </svg>
+  ))}
+</div>
+
+<style>
+  .sky { position: absolute; inset: 0 0 auto; height: 520px; z-index: -1; overflow: hidden; pointer-events: none;
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--bg) 100%); }
+  .sky.tall { height: 100svh; min-height: 620px; }
+  .cloud { position: absolute; left: 0; height: auto; filter: blur(1.5px); animation: drift linear infinite; will-change: transform; }
+  @keyframes drift { from { transform: translateX(-320px); } to { transform: translateX(calc(100vw + 40px)); } }
+  @media (prefers-reduced-motion: reduce) {
+    .cloud { animation: none; } .cloud:nth-child(1) { left: 8%; } .cloud:nth-child(2) { left: 62%; } .cloud:nth-child(3) { left: 40%; } .cloud:nth-child(4) { left: 80%; } .cloud:nth-child(5) { left: 22%; }
+  }
+</style>

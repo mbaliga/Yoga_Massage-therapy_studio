@@ -46,4 +46,4 @@ npm run deploy     # build + wrangler deploy (needs `npx wrangler login` once)
 - Shop checkout for apparel (EU print-on-demand) and paid downloads (merchant of record for EU VAT).
 - Postpartum care — removed for now; can return as a third service in `src/site.ts`.
 - `community.kris.health` — the opt-in practitioner directory and gig tool, as a separate app.
-- Brand: colours, type and illustrations are placeholders until Kris's mood board.
+- Brand: the sky-and-clouds look, colours and type are a placeholder direction until Kris's mood board.

@@ -1,56 +1,53 @@
 /*
-VOICE   calm, warm, unhurried — few hues, lots of air
-IDEA    a Mediterranean arch window with azulejo tile: Delft blue (where she is from) meeting the south (where she is going)
-PICTURE arches framing simple, solid scenes; tiles as the one repeating texture
-COLOUR  white ground, cobalt fields edge to edge, one clay-rose accent
-TYPE    Fraunces (soft display) + Figtree (plain body)
-LAYOUT  wide bands, no boxes; things separated by space, not borders
+VOICE   calm, quiet, unhurried — almost nothing on the page
+IDEA    a clear blue sky with a few clouds drifting across it
+PICTURE the sky itself: a soft gradient at the top of every page, clouds moving slowly
+COLOUR  white and pale sky blue; one deeper blue for links and actions; night sky in dark mode
+TYPE    Fraunces light for headings, Figtree for text, small sizes, lots of air
+LAYOUT  one narrow column, no boxes, no fills; things separated by space and hairlines
 */
 @import '@fontsource-variable/fraunces';
 @import '@fontsource/figtree/400.css';
 @import '@fontsource/figtree/500.css';
-@import '@fontsource/figtree/600.css';
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fbfaf7, #0e1430);
-  --ink: light-dark(#151a2c, #eef0f6);
-  --mute: light-dark(#5a6074, #a6acc0);
-  --cobalt: light-dark(#1f3c9c, #18287a);
-  --cobalt-2: light-dark(#2f52c4, #2c46b0);
-  --on-cobalt: #f6f4ee;
-  --rose: light-dark(#d9786a, #f0a596);
-  --soft: light-dark(#eef1fa, #161e44);
-  --line: light-dark(#e3e5ee, #243063);
+  --bg: light-dark(#ffffff, #0b1426);
+  --ink: light-dark(#1f2d44, #e6edf8);
+  --mute: light-dark(#6b7a90, #93a3bb);
+  --blue: light-dark(#3a76c4, #8dbaf0);
+  --line: light-dark(#e6ecf4, #1c2a44);
+  --sky-top: light-dark(#a9cdf2, #0f2142);
+  --sky-mid: light-dark(#d6e8fa, #0d1a33);
+  --cloud: light-dark(#ffffff, #23365a);
   --serif: 'Fraunces Variable', Georgia, serif;
   --sans: 'Figtree', system-ui, sans-serif;
-  --max: 1240px;
+  --col: 720px;
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-padding-top: 88px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
-img, svg { display: block; max-width: 100%; }
+html { scroll-padding-top: 80px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 420; line-height: 1.08; margin: 0 0 .5em; text-wrap: balance; font-variation-settings: 'SOFT' 100, 'opsz' 96; }
-h1 { font-size: clamp(38px, 5.4vw, 64px); letter-spacing: -0.01em; }
-h2 { font-size: clamp(30px, 3.4vw, 44px); }
-h3 { font-size: 24px; }
-p { margin: 0 0 1em; max-width: 62ch; }
-.lede { font-size: 19px; color: var(--mute); }
-.wrap { max-width: var(--max); margin: 0 auto; padding-inline: max(5vw, 18px); }
-.band { padding-block: clamp(56px, 8vw, 112px); }
-.cobalt { background: var(--cobalt); color: var(--on-cobalt); }
-.cobalt .lede, .cobalt .mute { color: color-mix(in srgb, var(--on-cobalt) 78%, transparent); }
+h1, h2, h3 { font-family: var(--serif); font-weight: 300; line-height: 1.15; margin: 0 0 .6em; text-wrap: balance; font-variation-settings: 'SOFT' 100, 'opsz' 72; }
+h1 { font-size: clamp(34px, 4.6vw, 52px); }
+h2 { font-size: clamp(26px, 2.8vw, 32px); }
+h3 { font-size: 21px; font-weight: 400; }
+p { margin: 0 0 1em; }
+.lede { font-size: 19px; color: var(--mute); max-width: 34em; }
+.col { max-width: var(--col); margin: 0 auto; padding-inline: max(6vw, 22px); }
+.wide { max-width: 1040px; margin: 0 auto; padding-inline: max(6vw, 22px); }
+.sec { padding-block: clamp(56px, 9vw, 120px); }
 .mute { color: var(--mute); }
-.small { font-size: 14px; }
-.btn { display: inline-flex; align-items: center; gap: .5em; min-height: 46px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 600; font-size: 16px; border: 0; cursor: pointer; font-family: inherit; transition: transform .2s ease, background .2s; }
-.btn:hover { transform: translateY(-1px); }
-.btn.rose { background: var(--rose); color: #1b1220; }
-.btn.ghost { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
-.link { font-weight: 600; text-decoration: none; border-bottom: 1.5px solid var(--rose); padding-bottom: 2px; }
-:focus-visible { outline: 2.5px solid var(--rose); outline-offset: 3px; border-radius: 6px; }
-.note { font-size: 13px; color: var(--mute); margin-top: 10px; }
-.cobalt .note { color: color-mix(in srgb, var(--on-cobalt) 70%, transparent); }
+.act { display: inline-flex; align-items: center; gap: .4em; min-height: 44px; color: var(--blue); text-decoration: none; font-weight: 500; }
+.act::after { content: '→'; transition: transform .3s ease; }
+.act:hover::after { transform: translateX(4px); }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 26px; border-radius: 999px; border: 1px solid var(--blue); color: var(--blue); background: transparent; text-decoration: none; font: 500 16px var(--sans); cursor: pointer; transition: background .3s, color .3s; }
+.btn:hover, .btn.solid { background: var(--blue); color: var(--bg); }
+.note { font-size: 13px; color: var(--mute); }
+.rule { list-style: none; padding: 0; margin: 0; }
+.rule > li { border-top: 1px solid var(--line); padding: 22px 0; }
+.rule > li:last-child { border-bottom: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

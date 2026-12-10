@@ -1,12 +1,11 @@
 ---
 import '../styles/global.css';
+import Sky from '../components/Sky.astro';
 import { site, u } from '../site';
-interface Props { title?: string; description?: string; current?: string }
-const { title, description = 'Yoga and massage therapy with Kris — in person and online.', current = '' } = Astro.props;
+interface Props { title?: string; description?: string; current?: string; tallSky?: boolean }
+const { title, description = 'Yoga and massage therapy with Kris — in person and online.', current = '', tallSky = false } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : `${site.name} — yoga and massage therapy`;
-const nav = [
-  ['yoga', 'Yoga'], ['massage', 'Massage'], ['journal', 'Journal'], ['library', 'Library'],
-];
+const nav = [['yoga', 'Yoga'], ['massage', 'Massage'], ['journal', 'Journal'], ['library', 'Library']];
 const year = new Date().getFullYear();
 ---
 <!doctype html>
@@ -15,62 +14,42 @@ const year = new Date().getFullYear();
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{pageTitle}</title>
-  <meta name="claude:search" content="Website for a yoga teacher and massage therapist offering yoga and massage, with a journal, a free library and a booking page. Light layout with cobalt-blue bands, arch-window illustrations and tiled patterns. A wellness studio site, similar to a small practitioner's homepage." />
+  <meta name="claude:search" content="Website for a yoga teacher and massage therapist with yoga and massage pages, a journal, a free library and a booking page. Ultra-minimal and calm: a pale blue sky gradient with slowly drifting white clouds, light serif headings and plenty of white space. A wellness practitioner's homepage." />
   <meta name="description" content={description} />
   <meta property="og:title" content={pageTitle} />
   <meta property="og:description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body>
-  <header class="top">
-    <div class="wrap bar">
-      <a class="mark" href={u('/')} aria-label={`${site.name} home`}>
-        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 30V14a12 12 0 0 1 24 0v16z" fill="var(--cobalt-2)"/><circle cx="16" cy="17" r="5" fill="var(--rose)"/></svg>
-        <span>Kris <em>Health</em></span>
-      </a>
+  <div class="page">
+    <Sky tall={tallSky} />
+    <header class="wide bar">
+      <a class="mark" href={u('/')}>Kris Health</a>
       <nav aria-label="Main">
         {nav.map(([slug, label]) => (
           <a href={u('/' + slug)} aria-current={current === slug ? 'page' : undefined}>{label}</a>
         ))}
+        <a class="book" href={u('/book')} aria-current={current === 'book' ? 'page' : undefined}>Book</a>
       </nav>
-      <a class="btn rose book" href={u('/book')} aria-current={current === 'book' ? 'page' : undefined}>Book</a>
-    </div>
-  </header>
+    </header>
+    <main><slot /></main>
+  </div>
 
-  <main><slot /></main>
-
-  <footer class="foot cobalt">
-    <div class="wrap grid">
-      <section class="news" id="newsletter">
-        <h2>Letters from the mat</h2>
-        <p class="lede">One short letter a week: a practice, a recipe and what's new in the Library.</p>
-        <form class="sub" data-newsletter>
-          <label class="sr" for="nl-email">Email</label>
-          <input id="nl-email" type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
-          <button class="btn rose" type="submit">Subscribe</button>
-        </form>
-        <p class="note" data-newsletter-msg aria-live="polite"></p>
-      </section>
-      <div class="cols">
-        <div>
-          <p class="h">Sessions</p>
-          <a href={u('/yoga')}>Yoga</a><a href={u('/massage')}>Massage</a><a href={u('/book')}>Book</a>
-        </div>
-        <div>
-          <p class="h">Read</p>
-          <a href={u('/journal')}>Journal</a><a href={u('/library')}>Library</a><a href={u('/about')}>About Kris</a>
-        </div>
-        <div>
-          <p class="h">Say hello</p>
-          <a href={`mailto:${site.email}`}>{site.email}</a>
-          <a href={site.instagram}>Instagram</a>
-          <span class="mute">In person: {site.location.city}, {site.location.country}</span>
-        </div>
+  <footer class="wide foot">
+    <form class="sub" data-newsletter>
+      <label for="nl-email">A short letter each week</label>
+      <div class="row">
+        <input id="nl-email" type="email" name="email" placeholder="Your email" required autocomplete="email" />
+        <button type="submit">Subscribe</button>
       </div>
-    </div>
-    <div class="wrap legal small mute">
-      <span>© {year} {site.name}</span>
+      <p class="note" data-newsletter-msg aria-live="polite"></p>
+    </form>
+    <div class="meta">
+      <a href={`mailto:${site.email}`}>{site.email}</a>
+      <a href={site.instagram}>Instagram</a>
+      <a href={u('/about')}>About</a>
       <a href={u('/privacy')}>Privacy</a>
+      <span>© {year}</span>
     </div>
   </footer>
 
@@ -82,43 +61,32 @@ const year = new Date().getFullYear();
       e.preventDefault();
       const email = (form.elements.namedItem('email') as HTMLInputElement).value.trim();
       // No mailing service yet: hand off to email so nothing is silently lost.
-      const href = `mailto:${site.email}?subject=${encodeURIComponent('Subscribe me')}&body=${encodeURIComponent('Please add ' + email + ' to the weekly letter.')}`;
-      location.href = href;
-      if (msg) msg.textContent = `If your email app didn't open, write to ${site.email} with "Subscribe" and we'll add you.`;
+      location.href = `mailto:${site.email}?subject=${encodeURIComponent('Subscribe me')}&body=${encodeURIComponent('Please add ' + email + ' to the weekly letter.')}`;
+      if (msg) msg.textContent = `If your email app didn't open, write to ${site.email} and we'll add you.`;
     });
   </script>
 </body>
 </html>
 
 <style>
-  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); }
-  .bar { display: flex; align-items: center; gap: 28px; min-height: 76px; }
-  .mark { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--serif); font-size: 24px; flex: none; }
-  .mark svg { width: 28px; height: 28px; }
-  .mark em { font-style: italic; color: var(--mute); }
-  nav { display: flex; gap: 30px; margin-inline: auto; }
-  nav a { text-decoration: none; font-weight: 500; padding: 10px 0; color: var(--mute); transition: color .2s; }
-  nav a:hover, nav a[aria-current] { color: var(--ink); }
-  nav a[aria-current] { box-shadow: inset 0 -2px var(--rose); }
-  .book { flex: none; }
-  @media (max-width: 860px) {
-    .bar { flex-wrap: wrap; gap: 0 16px; padding-top: 10px; }
-    .book { margin-left: auto; }
-    nav { order: 3; width: 100%; margin: 0; gap: 22px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
-    nav a { flex: none; }
-  }
-  .foot { padding-block: clamp(56px, 7vw, 96px) 28px; margin-top: 0; }
-  .foot .grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 56px; }
-  .sub { display: flex; gap: 10px; flex-wrap: wrap; max-width: 480px; }
-  .sub input { flex: 1 1 220px; min-height: 48px; border-radius: 999px; border: 0; padding: 0 20px; font: 16px var(--sans); background: rgb(255 255 255 / .12); color: var(--on-cobalt); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .35); }
-  .sub input::placeholder { color: rgb(255 255 255 / .6); }
-  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-  .cols div { display: flex; flex-direction: column; gap: 8px; }
-  .cols a { text-decoration: none; overflow-wrap: anywhere; }
-  .cols a:hover { text-decoration: underline; }
-  .h { font-weight: 600; margin-bottom: 4px; }
-  .legal { display: flex; gap: 24px; margin-top: 56px; padding-top: 20px; border-top: 1px solid rgb(255 255 255 / .15); }
-  .legal a { text-decoration: none; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  @media (max-width: 800px) { .foot .grid, .cols { grid-template-columns: minmax(0, 1fr); } .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .page { position: relative; isolation: isolate; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 84px; flex-wrap: wrap; }
+  .mark { font-family: var(--serif); font-weight: 300; font-size: 22px; text-decoration: none; letter-spacing: .01em; }
+  nav { display: flex; gap: 28px; flex-wrap: wrap; }
+  nav a { text-decoration: none; color: var(--ink); opacity: .7; font-size: 16px; padding: 8px 0; transition: opacity .3s; }
+  nav a:hover, nav a[aria-current] { opacity: 1; }
+  nav a[aria-current] { box-shadow: inset 0 -1px currentColor; }
+  nav .book { color: var(--blue); opacity: 1; font-weight: 500; }
+  @media (max-width: 640px) { .bar { padding-block: 14px; } nav { gap: 20px; width: 100%; } }
+  .foot { padding-block: 80px 40px; display: grid; gap: 48px; }
+  .sub { max-width: 440px; }
+  .sub label { display: block; font-family: var(--serif); font-weight: 300; font-size: 24px; margin-bottom: 14px; }
+  .row { display: flex; gap: 12px; border-bottom: 1px solid var(--line); }
+  .row input { flex: 1; min-height: 48px; border: 0; background: transparent; color: var(--ink); font: 16px var(--sans); padding: 0; }
+  .row input:focus { outline: none; }
+  .row:focus-within { border-color: var(--blue); }
+  .row button { border: 0; background: none; color: var(--blue); font: 500 16px var(--sans); cursor: pointer; min-height: 48px; }
+  .meta { display: flex; gap: 8px 24px; flex-wrap: wrap; font-size: 14px; color: var(--mute); }
+  .meta a { text-decoration: none; }
+  .meta a:hover { color: var(--ink); }
 </style>
