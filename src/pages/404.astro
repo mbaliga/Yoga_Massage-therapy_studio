@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { u } from '../site';
+---
+<Base title="Not found">
+  <section class="band wrap" style="text-align:center">
+    <h1>This page has wandered off</h1>
+    <p class="lede" style="margin-inline:auto">Take a slow breath, then try the home page.</p>
+    <a class="btn rose" href={u('/')}>Home</a>
+  </section>
+</Base>

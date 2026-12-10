@@ -1,0 +1,130 @@
+---
+import Base from '../layouts/Base.astro';
+import Arch from '../components/Arch.astro';
+import { getCollection } from 'astro:content';
+import { items } from '../data/library';
+import { services, money, site, u } from '../site';
+const posts = (await getCollection('journal')).sort((a, b) => +b.data.date - +a.data.date).slice(0, 2);
+const shelf = items.filter((i) => !i.price).slice(0, 4);
+const scenes = { yoga: 'sun', massage: 'stones' } as const;
+const from = (slug: string) => Math.min(...services.find((s) => s.slug === slug)!.offers.map((o) => o.price));
+---
+<Base current="">
+  <section class="hero cobalt">
+    <div class="wrap hgrid">
+      <div class="copy">
+        <h1>Yoga and massage, at the pace your body asks for</h1>
+        <p class="lede">Private yoga, small groups and therapeutic massage with Kris. In person in {site.location.city}, and online wherever you are.</p>
+        <div class="ctas">
+          <a class="btn rose" href={u('/book')}>Book a session</a>
+          <a class="btn ghost" href="#sessions">See what I offer</a>
+        </div>
+        {site.draft && <p class="note">Draft: copy, prices and pictures are placeholders.</p>}
+      </div>
+      <div class="scene" aria-hidden="true">
+        <div class="a1"><Arch scene="sun" tone="deep" /></div>
+        <div class="a2"><Arch scene="leaf" tone="deep" /></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band wrap" id="sessions">
+    <h2>Two ways to feel better</h2>
+    <div class="svc">
+      {services.map((s) => (
+        <a class="svc-item" href={u('/' + s.slug)}>
+          <div class="svc-pic"><Arch scene={scenes[s.slug]} label={s.name} /></div>
+          <div>
+            <h3>{s.name}</h3>
+            <p class="mute">{s.line}</p>
+            <p class="from">From {money(from(s.slug))} <span aria-hidden="true">→</span></p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="band soft">
+    <div class="wrap modes">
+      <div>
+        <h2>In person or online</h2>
+        <p class="lede">You choose when you book.</p>
+      </div>
+      <div>
+        <h3>In person</h3>
+        <p class="mute">At my space or your home in {site.location.city}. Massage is always in person.</p>
+      </div>
+      <div>
+        <h3>Online</h3>
+        <p class="mute">Yoga on a video call, from anywhere. Times are shown in your own time zone when you book.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band wrap split">
+    <div>
+      <div class="row-head"><h2>From the journal</h2><a class="link" href={u('/journal')}>All notes</a></div>
+      <ul class="posts">
+        {posts.map((p) => (
+          <li>
+            <span class="theme">{p.data.theme}</span>
+            <h3><a href={u('/journal/' + p.id)}>{p.data.title}</a></h3>
+            <p class="mute">{p.data.summary}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div>
+      <div class="row-head"><h2>Free in the Library</h2><a class="link" href={u('/library')}>Browse</a></div>
+      <ul class="shelf">
+        {shelf.map((i) => (<li><span class="kind">{i.kind}</span><span>{i.title}</span></li>))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band wrap about">
+    <div class="portrait" aria-hidden="true"><Arch scene="leaf" /></div>
+    <div>
+      <h2>Hi, I'm Kris</h2>
+      <p class="lede">I teach yoga and give massage. I'm Dutch, I've lived and practised in India, and I'm making my way to the south of Europe.</p>
+      <a class="link" href={u('/about')}>More about me</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-block: clamp(48px, 7vw, 104px); overflow: hidden; }
+  .hgrid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+  .scene { position: relative; height: clamp(340px, 40vw, 500px); }
+  .a1 { position: absolute; width: 62%; left: 4%; bottom: 0; }
+  .a2 { position: absolute; width: 42%; right: 0; bottom: -2%; }
+  .svc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 5vw, 72px); margin-top: 40px; }
+  .svc-item { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 28px; align-items: end; text-decoration: none; }
+  .svc-item h3 { font-size: 32px; margin-bottom: 8px; }
+  .svc-pic { transition: transform .35s ease; }
+  .svc-item:hover .svc-pic { transform: translateY(-6px); }
+  .from { font-weight: 600; margin: 0; }
+  .from span { color: var(--rose); }
+  .soft { background: var(--soft); }
+  .modes { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .modes h3 { margin-top: 8px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 72px; }
+  .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .posts, .shelf { list-style: none; padding: 0; margin: 16px 0 0; }
+  .posts li { padding: 22px 0; border-top: 1px solid var(--line); }
+  .posts h3 { margin: 6px 0 8px; }
+  .posts h3 a { text-decoration: none; }
+  .posts p { margin: 0; }
+  .theme, .kind { font-size: 14px; font-weight: 600; color: var(--rose); }
+  .shelf li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); font-size: 18px; }
+  .about { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 0; }
+  @media (max-width: 820px) {
+    .hgrid, .split, .modes { grid-template-columns: minmax(0, 1fr); }
+    .modes { gap: 20px; }
+    .scene { height: 300px; max-width: 420px; }
+    .svc { grid-template-columns: minmax(0, 1fr); }
+    .svc-item { grid-template-columns: 110px minmax(0, 1fr); }
+    .about { grid-template-columns: 120px minmax(0, 1fr); gap: 24px; }
+  }
+</style>

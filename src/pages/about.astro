@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import Arch from '../components/Arch.astro';
+import { site, u } from '../site';
+---
+<Base title="About Kris" description="Kris teaches yoga and gives therapeutic massage, in person and online.">
+  <section class="band wrap about">
+    <div class="pic" aria-hidden="true"><Arch scene="leaf" /></div>
+    <div>
+      <h1>About Kris</h1>
+      <p class="lede">I teach yoga and give therapeutic massage. I'm Dutch, I've been living and practising in India, and I'm making my way to the south of Europe.</p>
+      <p class="note">Placeholder: Kris's own story, training and certifications go here. Nothing on this page should be filled in for her.</p>
+      <h2>Where I work</h2>
+      <p>In person in {site.location.city} for now. Online from anywhere, in your time zone.</p>
+      <a class="btn rose" href={u('/book')}>Book a session</a>
+    </div>
+  </section>
+</Base>
+<style>
+  .about { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 72px; align-items: start; }
+  h2 { margin-top: 40px; font-size: 28px; }
+  @media (max-width: 760px) { .about { grid-template-columns: minmax(0, 1fr); gap: 32px; } .pic { max-width: 180px; } }
+</style>

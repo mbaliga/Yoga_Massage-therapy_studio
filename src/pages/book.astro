@@ -1,0 +1,222 @@
+---
+import Base from '../layouts/Base.astro';
+import { services, money, site } from '../site';
+const fmt = { 'in-person': 'In person', online: 'Online' } as const;
+---
+<Base title="Book" description="Book yoga or massage with Kris, in person or online." current="book">
+  <section class="band wrap book">
+    <h1>Book a session</h1>
+    <p class="lede">Pick a session, how you'd like to meet, and a time. Kris confirms by email, usually within a day.</p>
+
+    <form id="bk" novalidate>
+      <fieldset>
+        <legend>Session</legend>
+        {services.map((s) => (
+          <div class="grp">
+            <p class="grp-name">{s.name}</p>
+            {s.offers.map((o) => (
+              <label class="opt">
+                <input type="radio" name="offer" value={o.id} required />
+                <span class="o-l">{o.label}</span>
+                <span class="o-m mute">{o.minutes} min</span>
+                <span class="o-p">{money(o.price)}</span>
+              </label>
+            ))}
+          </div>
+        ))}
+      </fieldset>
+
+      <fieldset>
+        <legend>How we meet</legend>
+        <div class="pills">
+          {(['in-person', 'online'] as const).map((f) => (
+            <label class="pill"><input type="radio" name="format" value={f} /><span>{fmt[f]}</span></label>
+          ))}
+        </div>
+        <p class="hint mute" id="fmt-hint">In person means {site.location.city}. Online is a video call.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Day</legend>
+        <div class="days-wrap">
+          <button type="button" class="nav-btn" data-dir="-1" aria-label="Earlier days">‹</button>
+          <div class="days" id="days" role="radiogroup" aria-label="Day"></div>
+          <button type="button" class="nav-btn" data-dir="1" aria-label="Later days">›</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Time</legend>
+        <div class="times" id="times" role="radiogroup" aria-label="Time"><p class="mute">Pick a session and a day first.</p></div>
+        <p class="hint mute" id="tz"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your details</legend>
+        <div class="fields">
+          <label>Name<input name="name" required autocomplete="name" /></label>
+          <label>Email<input name="email" type="email" required autocomplete="email" /></label>
+          <label class="full">Anything I should know? <span class="mute">(injuries, pregnancy, address for a home visit)</span><textarea name="note" rows="3"></textarea></label>
+        </div>
+      </fieldset>
+
+      <div class="summary" id="summary" aria-live="polite"></div>
+      <button class="btn rose big" type="submit">Request this time</button>
+      <p class="note" id="sent" aria-live="polite"></p>
+    </form>
+  </section>
+</Base>
+
+<script>
+  import { services, availability, bookingWindowDays, site, money } from '../site';
+
+  const form = document.getElementById('bk') as HTMLFormElement;
+  const daysEl = document.getElementById('days')!;
+  const timesEl = document.getElementById('times')!;
+  const summary = document.getElementById('summary')!;
+  const offers = services.flatMap((s) => s.offers.map((o) => ({ ...o, service: s.name })));
+  const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const homeTz = site.location.timezone;
+  let day = '';
+  let slot = 0;
+
+  // Offset (ms) of a timezone at a given instant.
+  const offset = (tz: string, t: number) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
+  };
+  // Wall-clock time in Kris's timezone -> instant.
+  const zoned = (y: number, m: number, d: number, hh: number, mm: number) => {
+    const guess = Date.UTC(y, m - 1, d, hh, mm);
+    return guess - offset(homeTz, guess - offset(homeTz, guess));
+  };
+  const dayKey = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: userTz });
+
+  const current = () => offers.find((o) => o.id === (form.elements.namedItem('offer') as RadioNodeList).value);
+
+  function slots(minutes: number) {
+    const now = Date.now();
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: homeTz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
+    const out: number[] = [];
+    for (let i = 0; i < bookingWindowDays; i++) {
+      const base = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + i));
+      const wd = base.getUTCDay() || 7;
+      for (const [a, b] of availability[wd] || []) {
+        const [ah, am] = a.split(':').map(Number);
+        const [bh, bm] = b.split(':').map(Number);
+        for (let m = ah * 60 + am; m + minutes <= bh * 60 + bm; m += 30) {
+          const t = zoned(base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate(), Math.floor(m / 60), m % 60);
+          if (t > now + 12 * 3600e3) out.push(t);
+        }
+      }
+    }
+    return out;
+  }
+
+  function render() {
+    const o = current();
+    // Formats
+    form.querySelectorAll<HTMLInputElement>('input[name=format]').forEach((r) => {
+      const ok = !o || o.formats.includes(r.value as never);
+      r.disabled = !ok;
+      if (!ok && r.checked) r.checked = false;
+    });
+    if (o && o.formats.length === 1) (form.querySelector(`input[name=format][value=${o.formats[0]}]`) as HTMLInputElement).checked = true;
+    if (!o) return;
+    const all = slots(o.minutes);
+    const byDay = new Map<string, number[]>();
+    all.forEach((t) => { const k = dayKey(t); byDay.set(k, [...(byDay.get(k) || []), t]); });
+    if (!byDay.has(day)) day = [...byDay.keys()][0] || '';
+    daysEl.innerHTML = [...byDay.keys()].map((k) => {
+      const d = new Date(k + 'T12:00:00');
+      return `<button type="button" role="radio" aria-checked="${k === day}" data-day="${k}"><span>${d.toLocaleDateString(undefined, { weekday: 'short' })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined, { month: 'short' })}</span></button>`;
+    }).join('');
+    const list = byDay.get(day) || [];
+    if (!list.includes(slot)) slot = 0;
+    timesEl.innerHTML = list.length
+      ? list.map((t) => `<button type="button" role="radio" aria-checked="${t === slot}" data-t="${t}">${new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</button>`).join('')
+      : '<p class="mute">No open times in this window.</p>';
+    const tzEl = document.getElementById('tz')!;
+    const same = offset(userTz, Date.now()) === offset(homeTz, Date.now());
+    tzEl.textContent = same ? `Times are in ${homeTz.replace('_', ' ')}.` : `Times are shown in your time zone (${userTz.replace('_', ' ')}). Kris is in ${homeTz.replace('_', ' ')}.`;
+    const f = (form.elements.namedItem('format') as RadioNodeList).value;
+    summary.textContent = slot
+      ? `${o.service} · ${o.label}, ${o.minutes} min, ${money(o.price)} · ${f ? (f === 'online' ? 'Online' : 'In person') : 'choose how we meet'} · ${new Date(slot).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`
+      : '';
+    daysEl.querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  form.addEventListener('change', render);
+  daysEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-day]'); if (b) { day = b.dataset.day!; slot = 0; render(); } });
+  timesEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); if (b) { slot = +b.dataset.t!; render(); } });
+  document.querySelectorAll<HTMLElement>('.nav-btn').forEach((b) => b.addEventListener('click', () => daysEl.scrollBy({ left: +b.dataset.dir! * 240, behavior: 'smooth' })));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const o = current();
+    const f = (form.elements.namedItem('format') as RadioNodeList).value;
+    const sent = document.getElementById('sent')!;
+    const data = new FormData(form);
+    if (!o || !f || !slot || !form.checkValidity()) {
+      sent.textContent = 'Please pick a session, how we meet, a time, and add your name and email.';
+      form.reportValidity();
+      return;
+    }
+    // No booking backend yet: the request goes by email. Phase 2 swaps this for a Cloudflare Worker + payment.
+    const when = new Date(slot);
+    const body = [
+      `Session: ${o.service} — ${o.label} (${o.minutes} min, ${money(o.price)})`,
+      `How: ${f === 'online' ? 'Online' : 'In person'}`,
+      `When (my time, ${userTz}): ${when.toLocaleString()}`,
+      `When (Kris's time, ${homeTz}): ${when.toLocaleString(undefined, { timeZone: homeTz })}`,
+      `Name: ${data.get('name')}`, `Email: ${data.get('email')}`, `Note: ${data.get('note') || '—'}`,
+    ].join('\n');
+    location.href = `mailto:${site.email}?subject=${encodeURIComponent('Booking request: ' + o.label)}&body=${encodeURIComponent(body)}`;
+    sent.textContent = `Your email app should open with the request ready to send. If it doesn't, email ${site.email} with the details above.`;
+  });
+
+  const pre = location.hash.slice(1);
+  const r = pre && form.querySelector<HTMLInputElement>(`input[name=offer][value="${CSS.escape(pre)}"]`);
+  if (r) r.checked = true;
+  render();
+</script>
+
+<style>
+  .book { max-width: 820px; }
+  form { margin-top: 40px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 44px; }
+  legend { font-family: var(--serif); font-size: 26px; margin-bottom: 16px; padding: 0; }
+  .grp { margin-bottom: 16px; }
+  .grp-name { font-weight: 600; color: var(--rose); margin: 0 0 4px; font-size: 15px; }
+  .opt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .opt input { width: 18px; height: 18px; accent-color: var(--cobalt-2); }
+  .o-l { font-weight: 500; }
+  .o-m, .o-p { white-space: nowrap; }
+  .o-p { font-family: var(--serif); font-size: 20px; }
+  .pills { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill input { position: absolute; opacity: 0; }
+  .pill span { display: inline-flex; align-items: center; min-height: 46px; padding: 0 22px; border-radius: 999px; background: var(--soft); font-weight: 500; cursor: pointer; }
+  .pill input:checked + span { background: var(--ink); color: var(--bg); }
+  .pill input:disabled + span { opacity: .35; cursor: not-allowed; text-decoration: line-through; }
+  .pill input:focus-visible + span { outline: 2.5px solid var(--rose); outline-offset: 3px; }
+  .hint { font-size: 14px; margin-top: 10px; }
+  .days-wrap { display: flex; align-items: center; gap: 8px; }
+  .days { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; flex: 1; padding: 4px 2px; }
+  :global(.days button) { scroll-snap-align: start; flex: none; width: 72px; min-height: 88px; border: 0; border-radius: 40px 40px 14px 14px; background: var(--soft); color: var(--ink); font: 14px var(--sans); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+  :global(.days b) { font-family: var(--serif); font-size: 26px; font-weight: 420; }
+  :global(.days button[aria-checked=true]) { background: var(--cobalt); color: var(--on-cobalt); }
+  .nav-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--ink); font-size: 26px; cursor: pointer; }
+  .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  :global(.times button) { min-height: 46px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font: 500 16px var(--sans); cursor: pointer; white-space: nowrap; }
+  :global(.times button[aria-checked=true]) { background: var(--ink); color: var(--bg); }
+  :global(.times p) { grid-column: 1 / -1; margin: 0; }
+  .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .fields label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
+  .fields .full { grid-column: 1 / -1; }
+  input:not([type=radio]), textarea { font: 16px var(--sans); padding: 12px 16px; border-radius: 14px; border: 0; background: var(--soft); color: var(--ink); min-height: 48px; }
+  textarea { resize: vertical; }
+  .summary { font-weight: 500; margin-bottom: 18px; min-height: 1.6em; }
+  .big { min-height: 54px; padding: 0 30px; font-size: 17px; }
+  @media (max-width: 600px) { .fields { grid-template-columns: minmax(0, 1fr); } .opt { grid-template-columns: 22px minmax(0, 1fr) auto; } .o-m { display: none; } .nav-btn { display: none; } }
+</style>

@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { u } from '../site';
+const posts = (await getCollection('journal')).sort((a, b) => +b.data.date - +a.data.date);
+const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const themes = [...new Set(posts.map((p) => p.data.theme))];
+---
+<Base title="Journal" description="Notes on yoga, food, rest and the months after birth." current="journal">
+  <section class="band wrap head">
+    <h1>Journal</h1>
+    <p class="lede">Notes from practice, the kitchen and the slower parts of the day. New pieces each week; daily pictures live on <a class="link" href="https://instagram.com/">Instagram</a>.</p>
+    <div class="tags" role="group" aria-label="Filter by theme">
+      <button class="tag" aria-pressed="true" data-t="">All</button>
+      {themes.map((t) => <button class="tag" aria-pressed="false" data-t={t}>{t}</button>)}
+    </div>
+  </section>
+  <section class="wrap list-wrap">
+    {posts.some((p) => p.data.sample) && <p class="note">Sample posts, written to show the format.</p>}
+    <ol class="list">
+      {posts.map((p) => (
+        <li data-theme={p.data.theme}>
+          <time datetime={p.data.date.toISOString()}>{day(p.data.date)}</time>
+          <div>
+            <span class="theme">{p.data.theme}</span>
+            <h2><a href={u('/journal/' + p.id)}>{p.data.title}</a></h2>
+            <p class="mute">{p.data.summary}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+</Base>
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.tag');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll<HTMLElement>('.list li').forEach((li) => {
+      li.hidden = !!b.dataset.t && li.dataset.theme !== b.dataset.t;
+    });
+  }));
+</script>
+<style>
+  .head { padding-bottom: 24px; }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+  .tag { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--soft); color: var(--ink); font: 500 15px var(--sans); cursor: pointer; }
+  .tag[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+  .list-wrap { padding-bottom: clamp(56px, 8vw, 112px); }
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 24px; padding: 32px 0; border-top: 1px solid var(--line); }
+  .list li[hidden] { display: none; }
+  time { font-family: var(--serif); font-size: 28px; color: var(--rose); line-height: 1.2; white-space: nowrap; }
+  .theme { font-size: 14px; font-weight: 600; color: var(--mute); }
+  .list h2 { font-size: clamp(26px, 3vw, 34px); margin: 6px 0 10px; }
+  .list h2 a { text-decoration: none; }
+  .list h2 a:hover { text-decoration: underline; text-decoration-color: var(--rose); }
+  @media (max-width: 600px) { .list li { grid-template-columns: minmax(0, 1fr); gap: 4px; } time { font-size: 20px; } }
+</style>

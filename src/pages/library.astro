@@ -1,0 +1,69 @@
+---
+import Base from '../layouts/Base.astro';
+import Arch from '../components/Arch.astro';
+import { items } from '../data/library';
+import { money, u } from '../site';
+const kinds = [...new Set(items.map((i) => i.kind))];
+const freeCount = items.filter((i) => !i.price).length;
+---
+<Base title="Library" description="Free playlists, recipes, practice cards and stickers — and a few things to wear." current="library">
+  <section class="band wrap top">
+    <div>
+      <h1>Library</h1>
+      <p class="lede">Playlists, recipes, practice cards and stickers to use at home. {freeCount} of {items.length} things here are free.</p>
+      <div class="tags" role="group" aria-label="Filter">
+        <button class="tag" aria-pressed="true" data-k="">Everything</button>
+        {kinds.map((k) => <button class="tag" aria-pressed="false" data-k={k}>{k}</button>)}
+      </div>
+    </div>
+    <div class="pic"><Arch scene="bowl" label="Library illustration" /></div>
+  </section>
+  <section class="wrap shelf">
+    <p class="note">Sample shelf: titles show the kinds of things planned. Items marked "Soon" aren't published yet.</p>
+    <ul class="items">
+      {items.map((i) => (
+        <li data-k={i.kind}>
+          <span class="kind">{i.kind}</span>
+          <div><h2>{i.title}</h2><p class="mute">{i.line}</p></div>
+          <span class={`price ${i.price ? '' : 'free'}`}>{i.price ? money(i.price) : 'Free'}</span>
+          {i.href
+            ? <a class="btn" href={i.href.startsWith('/') ? u(i.href) : i.href}>{i.action}</a>
+            : <span class="soon">Soon</span>}
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.tag');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll<HTMLElement>('.items li').forEach((li) => {
+      li.hidden = !!b.dataset.k && li.dataset.k !== b.dataset.k;
+    });
+  }));
+</script>
+<style>
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 48px; align-items: end; padding-bottom: 32px; }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+  .tag { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--soft); color: var(--ink); font: 500 15px var(--sans); cursor: pointer; }
+  .tag[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+  .shelf { padding-bottom: clamp(56px, 8vw, 112px); }
+  .items { list-style: none; padding: 0; margin: 0; }
+  .items li { display: grid; grid-template-columns: 120px minmax(0, 1fr) 90px 120px; gap: 24px; align-items: center; padding: 26px 0; border-top: 1px solid var(--line); }
+  .items li[hidden] { display: none; }
+  .kind { font-weight: 600; color: var(--rose); }
+  .items h2 { font-size: 26px; margin: 0 0 6px; }
+  .items p { margin: 0; }
+  .price { font-family: var(--serif); font-size: 22px; white-space: nowrap; }
+  .price.free { color: var(--cobalt-2); }
+  .soon { color: var(--mute); font-weight: 500; justify-self: start; padding-left: 22px; }
+  .items .btn { justify-self: start; }
+  @media (max-width: 760px) {
+    .top { grid-template-columns: minmax(0, 1fr); } .pic { display: none; }
+    .items li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
+    .kind { grid-column: 1 / -1; font-size: 14px; }
+    .price { grid-column: 2; grid-row: 2; align-self: start; }
+    .items li > :last-child { grid-column: 1; padding-left: 0; }
+  }
+</style>

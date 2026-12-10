@@ -1,0 +1,66 @@
+---
+// Arch window with a tiled lintel and a simple scene inside.
+// Placeholder art until Kris's photography arrives; each service has its own scene.
+interface Props { scene: 'sun' | 'stones' | 'nest' | 'bowl' | 'leaf'; tone?: 'light' | 'deep'; label?: string }
+const { scene, tone = 'light', label = '' } = Astro.props;
+const id = `a${Math.random().toString(36).slice(2, 8)}`;
+---
+<svg class={`arch ${tone}`} viewBox="0 0 400 520" role="img" aria-label={label || `Illustration: ${scene}`}>
+  <defs>
+    <clipPath id={`${id}c`}><path d="M40 520V200a160 160 0 0 1 320 0v320z" /></clipPath>
+    <linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--sky-top)" /><stop offset="1" stop-color="var(--sky-bot)" />
+    </linearGradient>
+    <pattern id={`${id}t`} width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="var(--tile-bg)" />
+      <path d="M20 4c4 8 8 12 16 16-8 4-12 8-16 16-4-8-8-12-16-16 8-4 12-8 16-16z" fill="var(--tile-ink)" />
+      <circle cx="20" cy="20" r="3" fill="var(--tile-bg)" />
+    </pattern>
+  </defs>
+  <path d="M20 520V200a180 180 0 0 1 360 0v320z" fill={`url(#${id}t)`} />
+  <g clip-path={`url(#${id}c)`}>
+    <rect width="400" height="520" fill={`url(#${id}sky)`} />
+    {scene === 'sun' && (<>
+      <circle cx="200" cy="250" r="70" fill="var(--rose)" />
+      <path d="M0 400q100-40 200-10t200-20v150H0z" fill="var(--hill)" />
+      <rect x="110" y="440" width="180" height="14" rx="7" fill="var(--ground)" />
+    </>)}
+    {scene === 'stones' && (<>
+      <path d="M0 430h400v90H0z" fill="var(--hill)" />
+      <ellipse cx="200" cy="420" rx="92" ry="30" fill="var(--ground)" />
+      <ellipse cx="200" cy="372" rx="70" ry="25" fill="var(--stone)" />
+      <ellipse cx="200" cy="330" rx="50" ry="20" fill="var(--ground)" />
+      <ellipse cx="200" cy="298" rx="32" ry="15" fill="var(--rose)" />
+    </>)}
+    {scene === 'nest' && (<>
+      <path d="M0 420q200-50 400 0v100H0z" fill="var(--hill)" />
+      <path d="M90 400a110 110 0 0 1 220 0z" fill="var(--ground)" />
+      <path d="M140 400a60 60 0 0 1 120 0z" fill="var(--rose)" />
+      <circle cx="200" cy="226" r="30" fill="var(--stone)" />
+    </>)}
+    {scene === 'bowl' && (<>
+      <path d="M0 420h400v100H0z" fill="var(--hill)" />
+      <path d="M100 330h200a100 100 0 0 1-200 0z" fill="var(--ground)" />
+      <circle cx="170" cy="318" r="22" fill="var(--rose)" /><circle cx="222" cy="314" r="18" fill="var(--stone)" />
+      <path d="M150 260q10-30 0-60M200 250q10-30 0-60M250 260q10-30 0-60" stroke="var(--ground)" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6" />
+    </>)}
+    {scene === 'leaf' && (<>
+      <path d="M0 440h400v80H0z" fill="var(--hill)" />
+      <path d="M200 440c-90-60-90-170 0-230 90 60 90 170 0 230z" fill="var(--ground)" />
+      <path d="M200 440V220" stroke="var(--rose)" stroke-width="5" stroke-linecap="round" />
+    </>)}
+  </g>
+</svg>
+
+<style>
+  .arch { width: 100%; height: auto; filter: drop-shadow(0 24px 40px rgb(10 20 60 / .18)); }
+  .arch.light {
+    --sky-top: light-dark(#f7efe6, #22306e); --sky-bot: light-dark(#fbe3da, #2a3a82);
+    --hill: light-dark(#c9d4f2, #3a50a8); --ground: light-dark(#2343a6, #dfe5ff); --stone: light-dark(#8fa3e0, #8fa3e0);
+    --tile-bg: light-dark(#ffffff, #121a42); --tile-ink: light-dark(#2343a6, #3c58c4);
+  }
+  .arch.deep {
+    --sky-top: #f6efe4; --sky-bot: #f9d9cf; --hill: #a9b9ee; --ground: #18307f; --stone: #7d93db;
+    --tile-bg: #f6f4ee; --tile-ink: #2f52c4;
+  }
+</style>
