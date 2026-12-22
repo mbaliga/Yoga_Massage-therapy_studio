@@ -59,7 +59,7 @@ npm run deploy
 ```
 
 It checks the facts, builds, reads every finished page for anything unfinished, and only then puts the site online at `kris.health`.
-To send `www.kris.health` there too, use Cloudflare's "Redirect from WWW to root" rule.
+To send `www.kris.health` there too, use Cloudflare's "Redirect from WWW to root" rule, and add a DNS record for it: type `AAAA`, name `www`, address `100::`, proxied.
 
 ## 6. Check it on a phone
 

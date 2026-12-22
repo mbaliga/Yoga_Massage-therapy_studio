@@ -1,5 +1,5 @@
 // Runs the built site and its Worker in wrangler's local copy of Cloudflare and uses it like a visitor.
-// Needs dist-rehearsal (node scripts/build.mjs --rehearse). Nothing leaves this computer.
+// Needs dist-rehearsal (node scripts/build.mjs --rehearse), dist-single (npm run single) and Chrome. Nothing leaves this computer.
 import { execFileSync, spawn } from 'node:child_process';
 import { rmSync, readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -67,7 +67,7 @@ try {
   assert.equal((await post('/api/book', { ...ask, key: 'e2e-e2e-e2e-e2e-2' }, 'https://other.example')).status, 403);
   assert.equal((await post('/api/book', { ...ask, email: 'x' })).status, 400);
   assert.equal((await post('/api/letter', { email: 'test@example.org' })).status, 200);
-  await browse(at);
+  await browse(at, new URL('../dist-single/kris-health.html', import.meta.url).href);
   const codes = [];
   for (let i = 0; i < 10; i++) codes.push((await post('/api/book', { ...ask, key: `e2e-many-many-many-${i}` })).status);
   assert.ok(codes.includes(429), `limit: ${codes}`);

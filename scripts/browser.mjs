@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function browse(at) {
+export async function browse(at, singleFile) {
   const profile = mkdtempSync(join(tmpdir(), 'kris-'));
   const chrome = spawn(process.env.CHROME ?? 'google-chrome', ['--headless=new', '--remote-debugging-port=9333', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
   try {
@@ -50,6 +50,8 @@ export async function browse(at) {
         const wide = await run(`return document.documentElement.scrollWidth-innerWidth`);
         assert.ok(wide <= 0, `${path} is ${wide} px too wide at ${width}`);
         assert.deepEqual(errors, [], `${path} at ${width}`);
+        const missing = await run(`return [...document.querySelectorAll('a[href^="#"]')].map(a=>a.getAttribute('href')).filter(h=>h.length>1&&!document.getElementById(h.slice(1)))`);
+        assert.deepEqual(missing, [], `${path}: links to nothing`);
         const font = await run(`await document.fonts.ready; return document.fonts.check('300 20px "Fraunces Variable"')`);
         assert.ok(font, `${path}: the heading font didn't load`);
       }
@@ -74,6 +76,19 @@ export async function browse(at) {
     const theme = await run(`return document.documentElement.dataset.theme`);
     await open('/');
     assert.equal(await run(`return document.documentElement.dataset.theme`), theme, 'light or dark is remembered');
+    // The one-file preview: pages switch in place, and a link can choose a session.
+    await send('Page.navigate', { url: 'about:blank' });
+    errors = [];
+    await send('Page.navigate', { url: singleFile });
+    await sleep(1500);
+    const single = await run(`
+      const seen=()=>[...document.querySelectorAll('[data-view]')].filter(v=>!v.hidden).map(v=>v.dataset.view), wait=(ms)=>new Promise(r=>setTimeout(r,ms)), out=[seen()];
+      for (const h of ['#yoga','#journal','#library','#about','#privacy','#book--massage']) { location.hash=h; await wait(150); out.push(seen()); }
+      return {out, picked:document.querySelector('input[name=offer]:checked')?.value, wide:document.documentElement.scrollWidth-innerWidth};`);
+    assert.deepEqual(single.out.flat(), ['home', 'yoga', 'journal', 'library', 'about', 'privacy', 'book']);
+    assert.ok(single.picked?.startsWith('massage'), 'a session chosen by link');
+    assert.ok(single.wide <= 0);
+    assert.deepEqual(errors, [], 'one-file preview');
     console.log('Chrome: every page fits a phone and a desktop, no errors, and the form sends.');
   } finally {
     chrome.kill();
