@@ -1,7 +1,7 @@
 // Entry for the single-file build: every page lives in one HTML file as a <section data-view>.
-import { initNewsletter } from './newsletter';
-import { initBook } from './book';
-import { initLibrary } from './library';
+import { initLetter } from './letter.ts';
+import { initBook } from './book.ts';
+import { initFilters } from './filters.ts';
 
 const views = new Map<string, HTMLElement>();
 document.querySelectorAll<HTMLElement>('[data-view]').forEach((s) => views.set(s.dataset.view!, s));
@@ -30,6 +30,6 @@ function show() {
 
 window.addEventListener('hashchange', show);
 show();
-initNewsletter();
-initLibrary();
+initLetter();
+initFilters();
 initBook();

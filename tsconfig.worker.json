@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": [],
+    "strict": true, "noEmit": true, "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, "skipLibCheck": true,
+    "noUnusedLocals": true
+  },
+  "include": ["worker/**/*.ts", "src/lib/**/*.ts", "src/settings.ts", "src/scripts/**/*.ts"]
+}

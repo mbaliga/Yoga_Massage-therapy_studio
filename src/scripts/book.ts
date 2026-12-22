@@ -1,122 +1,158 @@
-import { services, availability, bookingWindowDays, site, money } from '../site';
+import { openTimes, type Choice } from '../lib/slots.ts';
+import type { Settings } from '../lib/types.ts';
+import { esc, formatName, mailto } from '../lib/text.ts';
+import { dayKey, offset, when, zoneName } from '../lib/time.ts';
+
+interface Data {
+  draft: boolean; email: string | null; city: string | null; timezone: string;
+  hours: Settings['hours']; booking: Settings['booking']; choices: (Choice & { name: string; priceText: string })[];
+}
 
 export function initBook() {
-  if (!document.getElementById('bk')) return;
+  const form = document.getElementById('bk') as HTMLFormElement | null;
+  if (!form) return;
+  const $ = (id: string) => document.getElementById(id)!;
+  const data: Data = JSON.parse($('bk-data').textContent!);
+  const theirs = data.timezone;
+  let mine = theirs;
+  try { mine = Intl.DateTimeFormat().resolvedOptions().timeZone || theirs; } catch { /* keep Kris's */ }
+  const value = (n: string) => ((form.elements.namedItem(n) as RadioNodeList | HTMLInputElement | null)?.value ?? '').trim();
+  const choice = () => data.choices.find((c) => c.id === value('offer'));
+  const say = (t: string) => { $('say').textContent = t; };
 
-  const form = document.getElementById('bk') as HTMLFormElement;
-  const daysEl = document.getElementById('days')!;
-  const timesEl = document.getElementById('times')!;
-  const summary = document.getElementById('summary')!;
-  const offers = services.flatMap((s) => s.offers.map((o) => ({ ...o, service: s.name })));
-  const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const homeTz = site.location.timezone;
-  let day = '';
-  let slot = 0;
+  let times: number[] = [];
+  let asked = 0;
+  let key = '';
 
-  // Offset (ms) of a timezone at a given instant.
-  const offset = (tz: string, t: number) => {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
-      .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
-    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
-  };
-  // Wall-clock time in Kris's timezone -> instant.
-  const zoned = (y: number, m: number, d: number, hh: number, mm: number) => {
-    const guess = Date.UTC(y, m - 1, d, hh, mm);
-    return guess - offset(homeTz, guess - offset(homeTz, guess));
-  };
-  const dayKey = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: userTz });
+  const picks = () => !!data.hours && !!choice()?.minutes;
+  const start = () => Number(value('time')) || null;
 
-  const current = () => offers.find((o) => o.id === (form.elements.namedItem('offer') as RadioNodeList).value);
-
-  function slots(minutes: number) {
-    const now = Date.now();
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: homeTz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
-    const out: number[] = [];
-    for (let i = 0; i < bookingWindowDays; i++) {
-      const base = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + i));
-      const wd = base.getUTCDay() || 7;
-      for (const [a, b] of availability[wd] || []) {
-        const [ah, am] = a.split(':').map(Number);
-        const [bh, bm] = b.split(':').map(Number);
-        for (let m = ah * 60 + am; m + minutes <= bh * 60 + bm; m += 30) {
-          const t = zoned(base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate(), Math.floor(m / 60), m % 60);
-          if (t > now + 12 * 3600e3) out.push(t);
-        }
-      }
+  /** Free times come from the site; if it can't be reached, Kris's weekly hours stand in. */
+  async function load() {
+    const c = choice();
+    const byTime = picks();
+    if (data.hours) $('pick').hidden = !byTime;
+    const noWords = byTime || (!!data.hours && !c);
+    $('write').hidden = noWords;
+    (form!.elements.namedItem('preferred') as HTMLTextAreaElement).disabled = noWords;
+    if (!c || !byTime) return summary();
+    const mineNow = ++asked;
+    const local = openTimes({ hours: data.hours, timezone: theirs, booking: data.booking }, c.minutes, Date.now());
+    let free: number[] | null = null;
+    if (!data.draft) {
+      const out = await fetch(`/api/times?offer=${encodeURIComponent(c.id)}&format=${encodeURIComponent(value('format'))}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (out?.ok && Array.isArray(out.times)) free = out.times;
     }
-    return out;
+    if (mineNow !== asked) return; // a newer choice was made meanwhile
+    times = free ?? local;
+    showDays();
   }
 
-  function render() {
-    const o = current();
-    // Formats
-    form.querySelectorAll<HTMLInputElement>('input[name=format]').forEach((r) => {
-      const ok = !o || o.formats.includes(r.value as never);
-      r.disabled = !ok;
-      if (!ok && r.checked) r.checked = false;
+  function showDays() {
+    const keep = value('day');
+    const days = [...new Set(times.map((t) => dayKey(mine, t)))];
+    $('days').innerHTML = days.map((k) => {
+      const d = new Date(k + 'T12:00:00Z');
+      const f = (o: Intl.DateTimeFormatOptions) => esc(new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(d));
+      return `<label class="day"><input type="radio" name="day" value="${k}" required${k === keep ? ' checked' : ''}><span><small>${f({ weekday: 'short' })}</small><b>${f({ day: 'numeric' })}</b><small>${f({ month: 'short' })}</small></span></label>`;
+    }).join('') || '<p class="mute">No free times in the coming weeks.</p>';
+    showTimes();
+  }
+
+  function showTimes() {
+    const keep = start();
+    const day = value('day');
+    const list = times.filter((t) => dayKey(mine, t) === day);
+    $('times').innerHTML = list.map((t) => `<label class="pill"><input type="radio" name="time" value="${t}" required${t === keep ? ' checked' : ''}><span>${when(t, mine).split(', ')[1]}</span></label>`).join('')
+      || `<p class="mute">${times.length ? 'Pick a day first.' : 'Please try again later.'}</p>`;
+    summary();
+  }
+
+  function summary() {
+    const c = choice();
+    const t = start();
+    const f = value('format');
+    $('summary').textContent = c && f && (t || !picks()) ? [c.name, c.minutes && `${c.minutes} min`, formatName(f), t && when(t, mine), c.priceText].filter(Boolean).join(' · ') : '';
+  }
+
+  function formats() {
+    const c = choice();
+    const inputs = [...form!.querySelectorAll<HTMLInputElement>('input[name=format]')];
+    inputs.forEach((r) => {
+      r.disabled = !!c && !c.formats.includes(r.value as never);
+      if (r.disabled) r.checked = false;
     });
-    if (o && o.formats.length === 1) (form.querySelector(`input[name=format][value=${o.formats[0]}]`) as HTMLInputElement).checked = true;
-    if (!o) return;
-    const all = slots(o.minutes);
-    const byDay = new Map<string, number[]>();
-    all.forEach((t) => { const k = dayKey(t); byDay.set(k, [...(byDay.get(k) || []), t]); });
-    if (!byDay.has(day)) day = [...byDay.keys()][0] || '';
-    daysEl.innerHTML = [...byDay.keys()].map((k) => {
-      const d = new Date(k + 'T12:00:00');
-      return `<button type="button" role="radio" aria-checked="${k === day}" data-day="${k}"><span>${d.toLocaleDateString(undefined, { weekday: 'short' })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined, { month: 'short' })}</span></button>`;
-    }).join('');
-    const list = byDay.get(day) || [];
-    if (!list.includes(slot)) slot = 0;
-    timesEl.innerHTML = list.length
-      ? list.map((t) => `<button type="button" role="radio" aria-checked="${t === slot}" data-t="${t}">${new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</button>`).join('')
-      : '<p class="mute">No open times in this window.</p>';
-    const tzEl = document.getElementById('tz')!;
-    const t0 = Math.floor(Date.now() / 60000) * 60000;
-    const same = offset(userTz, t0) === offset(homeTz, t0);
-    tzEl.textContent = same ? `Times are in ${homeTz.replace('_', ' ')}.` : `Times are shown in your time zone (${userTz.replace('_', ' ')}). Kris is in ${homeTz.replace('_', ' ')}.`;
-    const f = (form.elements.namedItem('format') as RadioNodeList).value;
-    summary.textContent = slot
-      ? `${o.service} · ${o.label}, ${o.minutes} min, ${money(o.price)} · ${f ? (f === 'online' ? 'Online' : 'In person') : 'choose how we meet'} · ${new Date(slot).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`
-      : '';
-    daysEl.querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (c?.formats.length === 1) inputs.find((r) => r.value === c.formats[0])!.checked = true;
   }
 
-  form.addEventListener('change', render);
-  daysEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-day]'); if (b) { day = b.dataset.day!; slot = 0; render(); } });
-  timesEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); if (b) { slot = +b.dataset.t!; render(); } });
-  document.querySelectorAll<HTMLElement>('.nav-btn').forEach((b) => b.addEventListener('click', () => daysEl.scrollBy({ left: +b.dataset.dir! * 240, behavior: 'smooth' })));
+  const same = offset(mine, Date.now()) === offset(theirs, Date.now());
+  const zone = same ? `Times are in ${zoneName(mine)}.` : `Times are in your own time zone, ${zoneName(mine)}. Kris is on ${zoneName(theirs)}.`;
+  if (data.hours) $('tz').textContent = zone;
+  $('tz-write').textContent = same ? '' : `Write them in your own time, ${zoneName(mine)}. Kris is on ${zoneName(theirs)}.`;
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const o = current();
-    const f = (form.elements.namedItem('format') as RadioNodeList).value;
-    const sent = document.getElementById('sent')!;
-    const data = new FormData(form);
-    if (!o || !f || !slot || !form.checkValidity()) {
-      sent.textContent = 'Please pick a session, how we meet, a time, and add your name and email.';
-      form.reportValidity();
-      return;
-    }
-    // No booking backend yet: the request goes by email. Phase 2 swaps this for a Cloudflare Worker + payment.
-    const when = new Date(slot);
-    const body = [
-      `Session: ${o.service} — ${o.label} (${o.minutes} min, ${money(o.price)})`,
-      `How: ${f === 'online' ? 'Online' : 'In person'}`,
-      `When (my time, ${userTz}): ${when.toLocaleString()}`,
-      `When (Kris's time, ${homeTz}): ${when.toLocaleString(undefined, { timeZone: homeTz })}`,
-      `Name: ${data.get('name')}`, `Email: ${data.get('email')}`, `Note: ${data.get('note') || '—'}`,
-    ].join('\n');
-    location.href = `mailto:${site.email}?subject=${encodeURIComponent('Booking request: ' + o.label)}&body=${encodeURIComponent(body)}`;
-    sent.textContent = `Your email app should open with the request ready to send. If it doesn't, email ${site.email} with the details above.`;
+  form.addEventListener('input', () => { key = ''; });
+  form.addEventListener('change', (e) => {
+    const n = (e.target as HTMLInputElement).name;
+    if (n === 'offer') { formats(); load(); }
+    else if (n === 'format') { if (data.choices.some((c) => c.seats > 1)) load(); else summary(); }
+    else if (n === 'day') showTimes();
+    else if (n === 'time') summary();
   });
 
-  // Preselect an offer from the URL: /book#yoga-private, or #book--yoga-private in the single-file build.
+  function done(next: string) {
+    const c = choice()!;
+    const t = start();
+    $('done-what').textContent = `${c.name}, ${formatName(value('format')).toLowerCase()}${t ? `, ${when(t, mine)}` : ''}.`;
+    $('done-next').textContent = next;
+    $('ask').hidden = true;
+    $('done').hidden = false;
+    window.scrollTo(0, 0);
+    $('done').querySelector('h1')!.focus();
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); // the browser has already checked the required fields
+    const c = choice();
+    if (!c) return;
+    if (data.draft) return say('This is a preview, so nothing was sent.');
+    key ||= crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}-key`;
+    const t = picks() ? start() : null;
+    const body = { offer: c.id, format: value('format'), start: t, preferred: value('preferred'), name: value('name'), email: value('email'), note: value('note'), website: value('website'), zone: mine, key };
+    const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    button.disabled = true;
+    say('Sending…');
+    const r = await fetch('/api/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    const out = await r?.json().catch(() => null);
+    button.disabled = false;
+    say('');
+
+    if (out?.ok) return done(`Kris has your request (${out.ref}) and will answer at ${body.email}. Nothing is settled until then.`);
+    if (out?.reason === 'taken') {
+      say('That time has just gone. Please pick another.');
+      form.querySelectorAll<HTMLInputElement>('input[name=time]').forEach((x) => { x.checked = false; });
+      return load();
+    }
+    if (out?.reason === 'fields') return say('Something is missing or not right. Please check your answers.');
+    if (out?.reason === 'busy') return say(`Too many tries from this connection. Please try again in an hour${data.email ? ` or write to ${data.email}` : ''}.`);
+    if (!data.email) return say('That didn’t work. Please try again later.');
+    // The site can't store it: hand it to the visitor's own mail app, and say so.
+    say(`The form can’t be reached, so nothing has been sent yet. Your mail app should open with the request in it: please send it from there. If it doesn’t open, write to ${data.email}.`);
+    location.href = mailto(data.email, `Request: ${c.name}`, [
+      `Session: ${c.name}${c.minutes ? ` (${c.minutes} min)` : ''}`,
+      `How: ${formatName(body.format)}`,
+      t ? `When: ${when(t, mine)} (${zoneName(mine)}), ${when(t, theirs)} (${zoneName(theirs)})` : `When it suits me (${zoneName(mine)}): ${body.preferred}`,
+      `Name: ${body.name}`, `Email: ${body.email}`, body.note ? `Note: ${body.note}` : '',
+    ].filter(Boolean).join('\n'));
+  });
+
+  // Choose a session from the address: /book#yoga, or #book--yoga in the single-file build.
   const preselect = () => {
-    const h = location.hash.slice(1);
+    const h = decodeURIComponent(location.hash.slice(1));
     const id = h.includes('--') ? h.split('--')[1] : h;
-    const r = id && form.querySelector<HTMLInputElement>(`input[name=offer][value="${CSS.escape(id)}"]`);
+    const r = [...form.querySelectorAll<HTMLInputElement>('input[name=offer]')].find((x) => x.value === id);
     if (r) r.checked = true;
-    render();
+    formats();
+    load();
   };
   window.addEventListener('hashchange', preselect);
   preselect();

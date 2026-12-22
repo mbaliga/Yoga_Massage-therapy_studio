@@ -30,7 +30,7 @@ const { tall = false } = Astro.props;
   .wisps { position: absolute; top: 0; left: 0; width: 200%; height: 75%; will-change: transform;
     mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
-    animation: drift linear infinite; }
+    animation: drift linear infinite alternate; }
   .far { opacity: var(--wisp-far); animation-duration: 420s; }
   .near { opacity: var(--wisp-near); animation-duration: 260s; }
   @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }

@@ -1,0 +1,5 @@
+---
+// A calm mark where a fact from Kris is still missing. Draft preview only: the launch build renders nothing.
+import { draft } from '../site.ts';
+---
+{draft && <p class="gap" data-gap><span aria-hidden="true">◌</span> <slot /></p>}

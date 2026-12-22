@@ -3,11 +3,15 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "test": "node --test --disable-warning=ExperimentalWarning \"tests/*.test.ts\"",
+    "check:launch": "node scripts/check-launch.mjs",
+    "build": "node scripts/build.mjs",
+    "build:launch": "node scripts/build.mjs --launch",
     "preview": "astro preview",
-    "deploy": "astro build && wrangler deploy",
+    "deploy": "node scripts/build.mjs --deploy",
     "single": "node scripts/single-file.mjs"
   },
   "dependencies": {

@@ -1,0 +1,40 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [site-v1]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Tests (booking, times, sign-in, journal, launch check, colours)
+        run: npm test
+      - name: Draft build
+        run: npm run build
+      - name: Launch build without the missing facts, read page by page
+        run: node scripts/build.mjs --rehearse
+      - name: Launch build with every fact filled in, read page by page
+        run: node scripts/build.mjs --fixture
+      - name: A launch is refused while required facts are missing
+        run: |
+          if npm run check:launch; then npm run build:launch; else ! npm run build:launch; fi
+      - name: One-file preview
+        run: npm run single
+      - name: The Worker on Cloudflare's own runtime, with a local database
+        run: node scripts/e2e.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builds
+          path: |
+            dist
+            dist-rehearsal
+            dist-fixture
+            dist-single/kris-health.html
+          retention-days: 7

@@ -1,13 +1,22 @@
 ---
 import Base from '../layouts/Base.astro';
-import { site, u } from '../site';
+import Gap from '../components/Gap.astro';
+import { settings, u } from '../site.ts';
+const { story, training } = settings.about;
+const { city } = settings.place;
 ---
-<Base title="About Kris" description="Kris teaches yoga and gives therapeutic massage, in person and online.">
+<Base title="About Kris" description="Kris teaches yoga and gives massage, in person and online." path="/about">
   <section class="col sec">
     <h1>About Kris</h1>
-    <p class="lede">I teach yoga and give therapeutic massage. I'm Dutch, I've been living and practising in India, and I'm making my way to the south of Europe.</p>
-    <p class="note">Placeholder: Kris's own story, training and certifications go here.</p>
-    <p>In person in {site.location.city} for now. Online from anywhere, in your time zone.</p>
+    <p class="lede">Kris teaches yoga, in person and online, and gives massage in person{city && `, now in ${city}`}.</p>
+    {story ? story.split('\n\n').map((p) => <p>{p}</p>) : <Gap>Kris’s own story, in Kris’s words, and a photo.</Gap>}
+    {training && training.length > 0 && (<div class="training"><h2>Training</h2><ul>{training.map((t) => <li>{t}</li>)}</ul></div>)}
+    {!training && <Gap>Training and certificates, exactly as they are written on the papers.</Gap>}
     <a class="btn" href={u('/book')}>Book a session</a>
   </section>
 </Base>
+<style>
+  .training { margin: 40px 0; }
+  .training ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .btn { margin-top: 24px; }
+</style>

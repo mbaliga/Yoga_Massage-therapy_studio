@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { u } from '../site.ts';
+interface Props { title: string; summary: string; path: string; iso: string; date: string; tags: string; cover?: { src: string; alt: string }; index?: boolean }
+const { title, summary, path, iso, date, tags, cover, index = true } = Astro.props;
+---
+<Base title={title} description={summary} current="journal" path={path} article index={index}>
+  <article class="col sec">
+    <a class="mute back" href={u('/journal')}>← Journal</a>
+    <p class="mute meta"><time datetime={iso}>{date}</time>{tags}</p>
+    <h1>{title}</h1>
+    <div class="body">
+      {cover && <p class="pic"><img src={cover.src} alt={cover.alt} decoding="async" /></p>}
+      <slot />
+    </div>
+    <a class="act" href={u('/book')}>Book a session</a>
+  </article>
+</Base>
+<style>
+  .back { text-decoration: none; font-size: 15px; display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 28px; }
+  .meta { font-size: 15px; margin-bottom: 8px; }
+  h1 { overflow-wrap: break-word; }
+</style>

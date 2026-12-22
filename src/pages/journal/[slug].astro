@@ -1,28 +1,17 @@
 ---
-import Base from '../../layouts/Base.astro';
-import { getCollection, render } from 'astro:content';
-import { u } from '../../site';
+import { render } from 'astro:content';
+import Post from '../../components/Post.astro';
+import { entries } from '../../posts.ts';
+import { longDate } from '../../lib/journal.ts';
 export async function getStaticPaths() {
-  const posts = await getCollection('journal');
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  return (await entries()).map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
 const { post } = Astro.props;
 const { Content } = await render(post);
-const date = post.data.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const { title, summary, tags, cover } = post.data;
+const iso = post.data.date.toISOString();
 ---
-<Base title={post.data.title} description={post.data.summary} current="journal">
-  <article class="col sec">
-    <a class="mute back" href={u('/journal')}>← Journal</a>
-    <p class="mute meta">{post.data.theme} · <time datetime={post.data.date.toISOString()}>{date}</time></p>
-    <h1>{post.data.title}</h1>
-    {post.data.sample && <p class="note">Sample post, to show the format.</p>}
-    <div class="body"><Content /></div>
-    <a class="act" href={u('/book')}>Book a session</a>
-  </article>
-</Base>
-<style>
-  .back { text-decoration: none; font-size: 15px; display: inline-block; margin-bottom: 40px; }
-  .meta { font-size: 14px; margin-bottom: 8px; }
-  .body { margin: 40px 0 48px; font-size: 18px; line-height: 1.8; }
-  .body :global(strong) { font-weight: 500; }
-</style>
+<Post title={title} summary={summary} path={`/journal/${post.id}`} iso={iso} date={longDate(iso)} tags={tags.map((t) => ` · ${t}`).join('')}
+  cover={cover && { src: cover.src.src, alt: cover.alt }}>
+  <Content />
+</Post>

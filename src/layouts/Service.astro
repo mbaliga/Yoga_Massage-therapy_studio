@@ -1,74 +1,66 @@
 ---
 import Base from './Base.astro';
-import { services, money, site, u } from '../site';
-interface Props {
-  slug: 'yoga' | 'massage';
-  title: string;
-  intro: string;
-  steps: [string, string][];
-  forWho: string[];
-  faq: [string, string][];
-}
-const { slug, title, intro, steps, forWho, faq } = Astro.props;
-const svc = services.find((s) => s.slug === slug)!;
-const fmt = { 'in-person': 'In person', online: 'Online' } as const;
+import Gap from '../components/Gap.astro';
+import { choices } from '../lib/slots.ts';
+import { formatsText, priceText } from '../lib/text.ts';
+import { settings, u } from '../site.ts';
+interface Props { slug: 'yoga' | 'massage' }
+const { slug } = Astro.props;
+const svc = settings.services.find((s) => s.slug === slug)!;
+const offers = choices([svc]);
+const { city } = settings.place;
+const inPerson = offers.some((o) => o.formats.includes('in-person'));
 ---
-<Base title={svc.name} description={svc.line} current={slug}>
+<Base title={svc.name} description={`${svc.name}. ${svc.line}`} current={slug} path={`/${slug}`}>
   <section class="col head">
-    <p class="mute kicker">{svc.name}</p>
-    <h1>{title}</h1>
-    <p class="lede">{intro}</p>
-    <a class="btn" href={u('/book#' + svc.offers[0].id)}>Book {svc.name.toLowerCase()}</a>
-    {site.draft && <p class="note">Draft: copy and prices are placeholders.</p>}
+    <h1>{svc.name}</h1>
+    <p class="lede">{svc.line}</p>
+    <a class="btn" href={u('/book#' + offers[0].id)}>Book {svc.name.toLowerCase()}</a>
   </section>
 
   <section class="col sec">
-    <h2>A session</h2>
-    <ol class="steps">
-      {steps.map(([h, p]) => (<li><h3>{h}</h3><p class="mute">{p}</p></li>))}
-    </ol>
-    <p class="good"><span class="mute">Good for</span> {forWho.join(' · ')}</p>
+    {svc.intro ? svc.intro.split('\n\n').map((p) => <p class="intro">{p}</p>) : <Gap>In Kris’s own words: who this is for and how a session goes.</Gap>}
   </section>
 
-  <section class="col sec top0" id="sessions">
+  <section class="col sec top0">
     <h2>Sessions</h2>
     <ul class="rule">
-      {svc.offers.map((o) => (
+      {offers.map((o) => (
         <li class="offer">
-          <div><h3>{o.label}</h3><span class="mute">{o.minutes} min · {o.formats.map((f) => fmt[f]).join(' or ')}</span></div>
-          <span class="price">{money(o.price)}</span>
-          <a class="act" href={u('/book#' + o.id)}>Book</a>
+          <div><h3>{o.label ?? svc.name}</h3><span class="mute">{[o.minutes && `${o.minutes} min`, formatsText(o.formats)].filter(Boolean).join(' · ')}</span></div>
+          <span class="price">{priceText(o.price, settings.currency)}</span>
+          <a class="act" href={u('/book#' + o.id)}>Book<span class="vh"> {o.label ?? svc.name}</span></a>
         </li>
       ))}
     </ul>
-    <p class="note">In person in {site.location.city}. Online on video, from anywhere.</p>
+    {!svc.offers && <Gap>Which sessions Kris gives, how long they are and what they cost.</Gap>}
+    {inPerson && city && <p class="note">In person in {city}.</p>}
+    {inPerson && !city && <Gap>The city where Kris works now.</Gap>}
+    {settings.homeVisits && inPerson && <p class="note">{settings.homeVisits}</p>}
+    {settings.cancellation && <p class="note">{settings.cancellation}</p>}
   </section>
 
-  <section class="col sec top0 faq">
-    <h2>Questions</h2>
-    {faq.map(([q, a]) => (<details><summary>{q}</summary><p class="mute">{a}</p></details>))}
-  </section>
+  {svc.faq && svc.faq.length > 0 && (
+    <section class="col sec top0 faq">
+      <h2>Questions</h2>
+      {svc.faq.map(([q, a]) => (<details><summary>{q}</summary><p class="mute">{a}</p></details>))}
+    </section>
+  )}
 </Base>
 
 <style>
   .head { padding-top: clamp(56px, 10vw, 120px); padding-bottom: 40px; }
-  .kicker { margin-bottom: 10px; font-size: 15px; }
-  .head .lede { margin-bottom: 32px; color: var(--ink); opacity: .75; }
-  .head .note { margin-top: 18px; }
-  .top0 { padding-top: 0; }
-  .steps { list-style: none; padding: 0; margin: 24px 0 32px; display: grid; gap: 24px; }
-  .steps h3 { margin-bottom: 4px; }
-  .steps p { margin: 0; }
-  .good { font-size: 16px; }
-  .good .mute { margin-right: 8px; }
+  .head .lede { margin-bottom: 32px; color: var(--ink); }
+  .intro { font-size: 19px; }
   .offer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 24px; align-items: center; }
   .offer h3 { margin: 0 0 2px; }
-  .offer .mute { font-size: 15px; }
-  .price { font-family: var(--serif); font-weight: 300; font-size: 22px; white-space: nowrap; }
+  .offer .mute { font-size: 16px; }
+  .price { font-family: var(--serif); font-weight: 300; font-size: 20px; white-space: nowrap; }
   .rule + .note { margin-top: 14px; }
   .faq details { border-top: 1px solid var(--line); padding: 16px 0; }
   .faq details:last-child { border-bottom: 1px solid var(--line); }
-  .faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; min-height: 28px; }
+  .faq summary::-webkit-details-marker { display: none; }
   .faq summary::after { content: '+'; color: var(--mute); transition: transform .3s; }
   .faq details[open] summary::after { transform: rotate(45deg); }
   .faq p { margin: 10px 0 0; }

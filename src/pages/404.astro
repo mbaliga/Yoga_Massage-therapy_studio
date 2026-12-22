@@ -1,11 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import { u } from '../site';
+import { u } from '../site.ts';
 ---
-<Base title="Not found">
+<Base title="Not found" path="/404" index={false}>
   <section class="col sec" style="text-align:center">
     <h1>This page has drifted off</h1>
-    <p class="lede" style="margin-inline:auto">Take a slow breath, then head home.</p>
     <a class="btn" href={u('/')}>Home</a>
   </section>
 </Base>

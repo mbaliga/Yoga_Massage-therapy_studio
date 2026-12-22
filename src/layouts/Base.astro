@@ -1,12 +1,22 @@
 ---
 import '../styles/global.css';
 import Sky from '../components/Sky.astro';
-import { site, u } from '../site';
-interface Props { title?: string; description?: string; current?: string; tallSky?: boolean }
-const { title, description = 'Yoga and massage therapy with Kris — in person and online.', current = '', tallSky = false } = Astro.props;
-const pageTitle = title ? `${title} · ${site.name}` : `${site.name} — yoga and massage therapy`;
+import { draft, origin, settings, u } from '../site.ts';
+interface Props { title?: string; description?: string; current?: string; path: string; tallSky?: boolean; article?: boolean; index?: boolean }
+const { title, description = 'Yoga and massage with Kris, in person and online.', current = '', path, tallSky = false, article = false, index = true } = Astro.props;
+const { name, email, instagram, place, responsible, letterRhythm } = settings;
+const pageTitle = title ? `${title} · ${name}` : `${name}: yoga and massage`;
+const url = origin + path;
 const nav = [['yoga', 'Yoga'], ['massage', 'Massage'], ['journal', 'Journal'], ['library', 'Library']];
-const year = new Date().getFullYear();
+
+// For search engines, on the home page only, and only from confirmed facts.
+const business = path === '/' && !draft && settings.placeConfirmed && place.city && email
+  ? JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'LocalBusiness', name, url: origin, email, image: `${origin}/social.png`,
+      address: { '@type': 'PostalAddress', addressLocality: place.city, addressCountry: place.country ?? undefined },
+      sameAs: instagram ? [instagram] : undefined,
+    }).replace(/</g, '\\u003c')
+  : null;
 ---
 <!doctype html>
 <html lang="en">
@@ -14,11 +24,25 @@ const year = new Date().getFullYear();
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{pageTitle}</title>
-  <meta name="claude:search" content="Website for a yoga teacher and massage therapist with yoga and massage pages, a journal, a free library and a booking page. Ultra-minimal and calm: a pale blue sky gradient with slowly drifting white clouds, light serif headings and plenty of white space. A wellness practitioner's homepage." />
   <meta name="description" content={description} />
+  {(draft || !index) && <meta name="robots" content="noindex" />}
+  <link rel="canonical" href={url} />
+  <meta property="og:type" content={article ? 'article' : 'website'} />
+  <meta property="og:site_name" content={name} />
   <meta property="og:title" content={pageTitle} />
   <meta property="og:description" content={description} />
+  <meta property="og:url" content={url} />
+  <meta property="og:image" content={`${origin}/social.png`} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={`${name} in light letters on a blue sky with thin clouds`} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#94c1f0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f2142" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="alternate" type="application/rss+xml" title={`${name} journal`} href="/rss.xml" />
+  {business && <script is:inline type="application/ld+json" set:html={business} />}
   <script is:inline>
     // Set the theme before first paint: saved choice, else the device setting.
     (() => {
@@ -30,10 +54,11 @@ const year = new Date().getFullYear();
   </script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to the page</a>
   <div class="page">
     <Sky tall={tallSky} />
     <header class="wide bar">
-      <a class="mark" href={u('/')}>Kris Health</a>
+      <a class="mark" href={u('/')}>{name}</a>
       <nav aria-label="Main">
         {nav.map(([slug, label]) => (
           <a href={u('/' + slug)} aria-current={current === slug ? 'page' : undefined}>{label}</a>
@@ -45,29 +70,32 @@ const year = new Date().getFullYear();
         <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" /></svg>
       </button>
     </header>
-    <main><slot /></main>
+    <main id="main" tabindex="-1"><slot /></main>
   </div>
 
   <footer class="wide foot">
-    <form class="sub" data-newsletter>
-      <label for="nl-email">A short letter each week</label>
+    <form class="sub" data-letter data-email={email ?? ''} data-draft={draft ? '' : undefined}>
+      <label for="nl-email">A letter from Kris</label>
+      {letterRhythm && <p class="note">{letterRhythm}</p>}
       <div class="row">
-        <input id="nl-email" type="email" name="email" placeholder="Your email" required autocomplete="email" />
-        <button type="submit">Subscribe</button>
+        <input id="nl-email" type="email" name="email" placeholder="Your email" required maxlength="254" autocomplete="email" />
+        <button type="submit">Sign up</button>
       </div>
-      <p class="note" data-newsletter-msg aria-live="polite"></p>
+      <p class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></p>
+      <p class="note" data-letter-say role="status"></p>
     </form>
     <div class="meta">
-      <a href={`mailto:${site.email}`}>{site.email}</a>
-      <a href={site.instagram}>Instagram</a>
+      {email && <a href={`mailto:${email}`}>{email}</a>}
+      {instagram && <a href={instagram}>Instagram</a>}
       <a href={u('/about')}>About</a>
       <a href={u('/privacy')}>Privacy</a>
-      <span>© {year}</span>
+      {responsible && <span>{responsible}</span>}
     </div>
+    {draft && <p class="gap" data-gap><span aria-hidden="true">◌</span> Draft preview. This mark shows what Kris still has to confirm. Nothing you send here goes anywhere.</p>}
   </footer>
   <script>
-    import { initNewsletter } from '../scripts/newsletter';
-    initNewsletter();
+    import { initLetter } from '../scripts/letter.ts';
+    initLetter();
   </script>
 
   <script is:inline>
@@ -93,34 +121,38 @@ const year = new Date().getFullYear();
 </html>
 
 <style>
+  .skip { position: absolute; left: 16px; top: -60px; z-index: 2; background: var(--bg); padding: 10px 16px; }
+  .skip:focus { top: 12px; }
+  main:focus { outline: none; }
   .page { position: relative; isolation: isolate; }
-  .bar { display: flex; align-items: center; gap: 24px; min-height: 84px; flex-wrap: wrap; }
-  .mark { font-family: var(--serif); font-weight: 300; font-size: 22px; text-decoration: none; letter-spacing: .01em; }
-  nav { display: flex; gap: 28px; flex-wrap: wrap; margin-left: auto; }
-  nav a { text-decoration: none; color: var(--ink); opacity: .7; font-size: 16px; padding: 8px 0; transition: opacity .3s; }
-  nav a:hover, nav a[aria-current] { opacity: 1; }
-  nav a[aria-current] { box-shadow: inset 0 -1px currentColor; }
-  nav .book { color: var(--blue); opacity: 1; font-weight: 500; }
-  nav { align-items: center; }
-  .bar { gap: 24px 20px; }
-  .theme { width: 40px; height: 40px; margin-left: -10px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--ink); opacity: .7; cursor: pointer; display: grid; place-items: center; transition: opacity .3s, transform .5s ease; }
-  .theme:hover { opacity: 1; transform: rotate(-20deg); }
+  .bar { display: flex; align-items: center; gap: 24px 20px; min-height: 84px; flex-wrap: wrap; }
+  .mark { font-family: var(--serif); font-weight: 300; font-size: 23px; text-decoration: none; letter-spacing: .01em; display: inline-flex; align-items: center; min-height: 44px; }
+  nav { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin-left: auto; }
+  nav a { text-decoration: none; font-size: 16px; min-height: 44px; display: inline-flex; align-items: center; background: linear-gradient(currentColor, currentColor) 0 calc(100% - 9px) / 0 1px no-repeat; transition: background-size .3s; }
+  nav a:hover, nav a[aria-current] { background-size: 100% 1px; }
+  nav .book { font-weight: 500; }
+  .theme { width: 44px; height: 44px; margin-left: -10px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; display: grid; place-items: center; transition: transform .5s ease; }
+  .theme:hover { transform: rotate(-20deg); }
   .theme svg { grid-area: 1 / 1; width: 19px; height: 19px; transition: opacity .4s, transform .5s ease; }
   .moon { fill: currentColor; }
   .sun { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
   .sun circle { fill: currentColor; stroke: none; }
   :global([data-theme='dark']) .moon, :global(:root:not([data-theme='dark'])) .sun { opacity: 0; transform: rotate(-60deg) scale(.6); }
-  @media (max-width: 640px) { .theme { margin-left: auto; order: 2; } nav { order: 3; } }
-  @media (max-width: 640px) { .bar { padding-block: 14px; gap: 6px 20px; } nav { gap: 20px; width: 100%; } }
+  @media (max-width: 640px) {
+    .bar { padding-block: 14px 0; gap: 0 20px; }
+    .theme { margin: 0 -12px 0 auto; order: 2; }
+    nav { order: 3; width: 100%; gap: 0 12px; justify-content: space-between; max-width: 400px; }
+  }
   .foot { padding-block: 80px 40px; display: grid; gap: 48px; }
   .sub { max-width: 440px; }
-  .sub label { display: block; font-family: var(--serif); font-weight: 300; font-size: 24px; margin-bottom: 14px; }
-  .row { display: flex; gap: 12px; border-bottom: 1px solid var(--line); }
-  .row input { flex: 1; min-height: 48px; border: 0; background: transparent; color: var(--ink); font: 16px var(--sans); padding: 0; }
+  .sub > label { display: block; font-family: var(--serif); font-weight: 300; font-size: 24px; margin-bottom: 6px; }
+  .row { display: flex; gap: 12px; border-bottom: 1px solid var(--field); }
+  .row input { flex: 1; min-height: 48px; border: 0; background: transparent; color: var(--ink); font: 16px var(--sans); padding: 0; border-radius: 0; }
   .row input:focus { outline: none; }
-  .row:focus-within { border-color: var(--blue); }
+  .row:focus-within { border-color: var(--blue); box-shadow: 0 1px 0 var(--blue); }
   .row button { border: 0; background: none; color: var(--blue); font: 500 16px var(--sans); cursor: pointer; min-height: 48px; }
-  .meta { display: flex; gap: 8px 24px; flex-wrap: wrap; font-size: 14px; color: var(--mute); }
-  .meta a { text-decoration: none; }
+  .sub .note { margin: 8px 0 0; min-height: 1.5em; }
+  .meta { display: flex; gap: 0 24px; flex-wrap: wrap; font-size: 15px; color: var(--mute); align-items: center; }
+  .meta a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
   .meta a:hover { color: var(--ink); }
 </style>

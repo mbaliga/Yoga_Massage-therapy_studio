@@ -1,65 +1,59 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getCollection } from 'astro:content';
-import { services, money, site, u } from '../site';
-const posts = (await getCollection('journal')).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
-const from = (slug: string) => Math.min(...services.find((s) => s.slug === slug)!.offers.map((o) => o.price));
+import { items } from '../data/library.ts';
+import { homeHtml, mark } from '../lib/journal.ts';
+import { money } from '../lib/text.ts';
+import { posts } from '../posts.ts';
+import { settings, u } from '../site.ts';
+const { city } = settings.place;
+const slot = mark('journal');
+const journal = slot.open + homeHtml(await posts(), u) + slot.close;
+// "from" only when every price of a service is known.
+const from = (offers: (typeof settings.services)[number]['offers']) => {
+  const prices = offers?.map((o) => o.price) ?? [];
+  return settings.currency && prices.length && prices.every((p) => p !== null) ? `from ${money(Math.min(...(prices as number[])), settings.currency)}` : '';
+};
 ---
-<Base tallSky>
+<Base tallSky path="/">
   <section class="hero wide">
     <h1>Yoga and massage, at an easy pace.</h1>
-    <p class="lede">With Kris, in person in {site.location.city} or online wherever you are.</p>
+    <p class="lede">With Kris, {city ? `in person in ${city} or online.` : 'in person or online.'}</p>
     <a class="btn" href={u('/book')}>Book a session</a>
-    {site.draft && <p class="note draft">Draft: copy and prices are placeholders.</p>}
   </section>
 
   <section class="col sec svcs">
     <ul class="rule">
-      {services.map((s) => (
+      {settings.services.map((s) => (
         <li>
           <a class="svc" href={u('/' + s.slug)}>
             <h2>{s.name}</h2>
             <p class="mute">{s.line}</p>
-            <span class="from">from {money(from(s.slug))}</span>
+            {from(s.offers) && <span class="from">{from(s.offers)}</span>}
           </a>
         </li>
       ))}
     </ul>
   </section>
 
-  <section class="col sec top0">
-    <h2 class="small-h">Journal</h2>
-    <ul class="posts">
-      {posts.map((p) => (
-        <li><a href={u('/journal/' + p.id)}>{p.data.title}</a><span class="mute">{p.data.theme}</span></li>
-      ))}
-    </ul>
-    <a class="act" href={u('/journal')}>All notes</a>
-  </section>
+  <Fragment set:html={journal} />
 
-  <section class="col sec top0">
-    <h2 class="small-h">Library</h2>
-    <p class="mute">Free playlists, recipes, practice cards and stickers.</p>
-    <a class="act" href={u('/library')}>Browse the library</a>
-  </section>
+  {items.some((i) => i.href) && (
+    <section class="col sec top0">
+      <h2 class="small-h">Library</h2>
+      <p>{[...new Set(items.filter((i) => i.href).map((i) => i.kind))].join(', ')}</p>
+      <a class="act" href={u('/library')}>Browse the library</a>
+    </section>
+  )}
 </Base>
 
 <style>
   .hero { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding-bottom: 14vh; min-height: calc(92svh - 84px); }
   .hero h1 { font-size: clamp(38px, 6vw, 68px); max-width: 13em; }
   .svcs { padding-top: 0; }
-  .hero .lede { margin-inline: auto; margin-bottom: 36px; color: var(--ink); opacity: .75; }
-  .draft { margin-top: 20px; }
+  .hero .lede { margin-inline: auto; margin-bottom: 36px; color: var(--ink); }
   .svc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; text-decoration: none; padding-block: 10px; }
   .svc h2 { margin: 0; transition: color .3s; }
   .svc p { grid-column: 1; margin: 0; }
-  .from { grid-column: 2; grid-row: 1; align-self: center; color: var(--mute); font-size: 15px; white-space: nowrap; }
+  .from { grid-column: 2; grid-row: 1; align-self: center; color: var(--mute); font-size: 16px; white-space: nowrap; }
   .svc:hover h2 { color: var(--blue); }
-  .top0 { padding-top: 0; }
-  .small-h { font-size: 15px; font-family: var(--sans); font-weight: 500; color: var(--mute); margin-bottom: 18px; }
-  .posts { list-style: none; padding: 0; margin: 0 0 16px; }
-  .posts li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
-  .posts a { text-decoration: none; font-family: var(--serif); font-weight: 300; font-size: 21px; }
-  .posts a:hover { color: var(--blue); }
-  .posts span { font-size: 14px; flex: none; padding-top: 4px; }
 </style>
