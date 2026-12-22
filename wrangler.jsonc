@@ -21,7 +21,8 @@
 
   // Every night: delete what the privacy page says is deleted.
   "triggers": { "crons": ["15 3 * * *"] },
-  "observability": { "enabled": true }
+  // Errors are logged, but not each visit: those lines would hold visitors' network addresses.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } }
 
   // LAUNCH.md step 4: put a comma after the line above and take the slashes off these.
   // Without them the site still works: the forms hand over to the visitor's mail app and /admin stays shut.

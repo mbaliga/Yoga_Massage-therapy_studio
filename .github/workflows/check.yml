@@ -3,6 +3,9 @@ on:
   pull_request:
   push:
     branches: [site-v1]
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -21,7 +24,13 @@ jobs:
       - name: Launch build without the missing facts, read page by page
         run: node scripts/build.mjs --rehearse
       - name: Launch build with every fact filled in, read page by page
-        run: node scripts/build.mjs --fixture
+        run: |
+          node scripts/build.mjs --fixture
+          grep -q 'A white cloud on blue' dist-fixture/journal/index.html
+          grep -q 'The same cloud again' dist-fixture/journal/a-made-up-entry/index.html
+          grep -q 'a-made-up-entry' dist-fixture/rss.xml
+          grep -q LocalBusiness dist-fixture/index.html
+          ! grep -q LocalBusiness dist-rehearsal/index.html
       - name: A launch is refused while required facts are missing
         run: |
           if npm run check:launch; then npm run build:launch; else ! npm run build:launch; fi
