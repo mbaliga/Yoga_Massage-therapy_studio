@@ -54,7 +54,8 @@ p { margin: 0 0 1em; }
 .rule > li:last-child { border-bottom: 1px solid var(--line); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hp { position: absolute; left: -9999px; }
-.gap { color: var(--mute); font-size: 15px; font-style: italic; }
+.gap { color: var(--mute); font-size: 15px; font-style: italic; margin: 14px 0; }
+::placeholder { color: var(--mute); opacity: 1; }
 .empty { font-size: 19px; color: var(--mute); margin: 28px 0; }
 .top0 { padding-top: 0; }
 .small-h { font-size: 16px; font-family: var(--sans); font-weight: 500; color: var(--mute); margin-bottom: 12px; }

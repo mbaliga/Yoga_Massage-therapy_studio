@@ -10,7 +10,7 @@ const kinds = [...new Set(shown.map((i) => i.kind))];
 <Base title="Library" description="Things to use at home, chosen by Kris." current="library" path="/library">
   <section class="col sec">
     <h1>Library</h1>
-    {shown.length === 0 && <p class="empty">Nothing on the shelf yet. The journal comes first.</p>}
+    {shown.length === 0 && <p class="empty">Nothing on the shelf yet.</p>}
     {shown.length > 0 && (
       <div>
         {kinds.length > 1 && (

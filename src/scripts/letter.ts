@@ -1,4 +1,5 @@
 import { mailto } from '../lib/text.ts';
+import { openMail } from './open-mail.ts';
 
 export function initLetter() {
   const form = document.querySelector<HTMLFormElement>('[data-letter]');
@@ -19,7 +20,7 @@ export function initLetter() {
     else if (out?.reason === 'busy') say.textContent = 'Too many tries from this connection. Please try again in an hour.';
     else if (to) {
       say.textContent = `The form can’t be reached. Your mail app should open instead; if it doesn’t, write to ${to}.`;
-      location.href = mailto(to, 'The letter', `Please add ${field('email')} to the letter.`);
+      openMail(mailto(to, 'The letter', `Please add ${field('email')} to the letter.`));
     } else say.textContent = 'That didn’t work. Please try again later.';
   });
 }

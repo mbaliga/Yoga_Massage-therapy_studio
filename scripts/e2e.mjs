@@ -5,6 +5,7 @@ import { rmSync, readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { settings } from '../src/settings.ts';
 import { choices } from '../src/lib/slots.ts';
+import { browse } from './browser.mjs';
 
 const PORT = 8799;
 const at = `http://localhost:${PORT}`;
@@ -66,6 +67,7 @@ try {
   assert.equal((await post('/api/book', { ...ask, key: 'e2e-e2e-e2e-e2e-2' }, 'https://other.example')).status, 403);
   assert.equal((await post('/api/book', { ...ask, email: 'x' })).status, 400);
   assert.equal((await post('/api/letter', { email: 'test@example.org' })).status, 200);
+  await browse(at);
   const codes = [];
   for (let i = 0; i < 10; i++) codes.push((await post('/api/book', { ...ask, key: `e2e-many-many-many-${i}` })).status);
   assert.ok(codes.includes(429), `limit: ${codes}`);

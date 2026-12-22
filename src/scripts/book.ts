@@ -1,10 +1,11 @@
 import { openTimes, type Choice } from '../lib/slots.ts';
 import type { Settings } from '../lib/types.ts';
 import { esc, formatName, mailto } from '../lib/text.ts';
+import { openMail } from './open-mail.ts';
 import { dayKey, offset, when, zoneName } from '../lib/time.ts';
 
 interface Data {
-  draft: boolean; email: string | null; city: string | null; timezone: string;
+  draft: boolean; priced: boolean; email: string | null; city: string | null; timezone: string;
   hours: Settings['hours']; booking: Settings['booking']; choices: (Choice & { name: string; priceText: string })[];
 }
 
@@ -72,7 +73,7 @@ export function initBook() {
     const c = choice();
     const t = start();
     const f = value('format');
-    $('summary').textContent = c && f && (t || !picks()) ? [c.name, c.minutes && `${c.minutes} min`, formatName(f), t && when(t, mine), c.priceText].filter(Boolean).join(' · ') : '';
+    $('summary').textContent = c && f && (t || !picks()) ? [c.name, c.minutes && `${c.minutes} min`, formatName(f), t && when(t, mine), c.price !== null && data.priced && c.priceText].filter(Boolean).join(' · ') : '';
   }
 
   function formats() {
@@ -130,19 +131,21 @@ export function initBook() {
     if (out?.reason === 'taken') {
       say('That time has just gone. Please pick another.');
       form.querySelectorAll<HTMLInputElement>('input[name=time]').forEach((x) => { x.checked = false; });
-      return load();
+      await load();
+      $('pick').scrollIntoView({ block: 'center' });
+      return;
     }
     if (out?.reason === 'fields') return say('Something is missing or not right. Please check your answers.');
     if (out?.reason === 'busy') return say(`Too many tries from this connection. Please try again in an hour${data.email ? ` or write to ${data.email}` : ''}.`);
     if (!data.email) return say('That didn’t work. Please try again later.');
     // The site can't store it: hand it to the visitor's own mail app, and say so.
     say(`The form can’t be reached, so nothing has been sent yet. Your mail app should open with the request in it: please send it from there. If it doesn’t open, write to ${data.email}.`);
-    location.href = mailto(data.email, `Request: ${c.name}`, [
+    openMail(mailto(data.email, `Request: ${c.name}`, [
       `Session: ${c.name}${c.minutes ? ` (${c.minutes} min)` : ''}`,
       `How: ${formatName(body.format)}`,
       t ? `When: ${when(t, mine)} (${zoneName(mine)}), ${when(t, theirs)} (${zoneName(theirs)})` : `When it suits me (${zoneName(mine)}): ${body.preferred}`,
       `Name: ${body.name}`, `Email: ${body.email}`, body.note ? `Note: ${body.note}` : '',
-    ].filter(Boolean).join('\n'));
+    ].filter(Boolean).join('\n')));
   });
 
   // Choose a session from the address: /book#yoga, or #book--yoga in the single-file build.
