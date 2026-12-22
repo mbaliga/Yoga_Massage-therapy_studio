@@ -77,6 +77,10 @@ test('posts from the write page join the built ones, newest first', async () => 
     const r = await page(env, p);
     assert.deepEqual([r.status, await r.text()], [404, 'drifted off'], p);
   }
+  for (const p of ['/journal/', '/journal/new-one/']) {
+    const r = await page(env, p);
+    assert.deepEqual([r.status, r.headers.get('Location')], [307, p.slice(0, -1)]);
+  }
   assert.ok((await (await page(env, '/rss.xml')).text()).includes('new-one'));
   assert.ok((await (await page(env, '/sitemap.xml')).text()).includes('new-one'));
 });

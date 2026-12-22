@@ -45,7 +45,7 @@ try {
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff', `${p} headers`);
     await r.arrayBuffer();
   }
-  for (const p of ['/yoga/', '/journal/']) assert.ok([301, 307, 308].includes((await get(p)).status), p);
+  for (const p of ['/yoga/', '/journal/', '/journal/a-test/']) assert.ok([301, 307, 308].includes((await get(p)).status), p);
   for (const p of ['/nope', '/journal/nope', '/journal/post-shell', '/media/abc.jpg']) assert.equal((await get(p)).status, 404, p);
 
   assert.match(await (await get('/')).text(), /\/journal\/a-test/);

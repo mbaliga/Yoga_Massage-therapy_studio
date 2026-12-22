@@ -11,7 +11,6 @@ h1{font-size:36px;margin:28px 0 24px}h2{font-size:24px;margin:48px 0 8px}h3{font
 p{margin:6px 0}.mute,.small{color:var(--mute)}.small{font-size:14px}
 a{color:var(--blue)}
 .list{list-style:none;padding:0;margin:20px 0}.list>li{padding:22px 0;border-top:1px solid var(--line)}
-.fresh{box-shadow:-14px 0 0 -11px var(--blue)}
 .line{display:grid;grid-template-columns:1fr auto auto;gap:0 18px;align-items:center;padding:6px 0!important}
 .said span{color:var(--mute);margin-right:6px}
 .row{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;margin-top:8px}.row form{display:flex;gap:24px}

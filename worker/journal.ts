@@ -22,7 +22,7 @@ const published = async (db: D1, limit: number) =>
 
 /** A built file, answered to the visitor. */
 async function asset(c: Ctx, path: string): Promise<Response> {
-  const r = await c.env.ASSETS.fetch(new Request(new URL(path, c.url), { method: c.request.method, headers: c.request.headers }));
+  const r = await c.env.ASSETS.fetch(new Request(new URL(path, c.url), { method: c.request.method, headers: c.request.headers, redirect: 'manual' }));
   const out = new Response(r.body, r);
   for (const [k, v] of Object.entries({ ...SAFE_HEADERS, 'Content-Security-Policy': PAGE_CSP })) out.headers.set(k, v);
   return out;
@@ -43,19 +43,20 @@ const HTML = 'text/html; charset=utf-8';
 
 export async function withPosts(c: Ctx): Promise<Response> {
   const path = c.url.pathname.length > 1 ? c.url.pathname.replace(/\/+$/, '') : '/';
+  // One address per page: /journal/x/ goes to /journal/x, as Cloudflare does for the plain files.
+  if (path !== c.url.pathname) return new Response(null, { status: 307, headers: { Location: path + c.url.search } });
   if (path === '/journal/post-shell') return missing(c);
   const db = c.env.DB;
-  if (!db) return asset(c, c.url.pathname);
+  if (!db) return asset(c, path);
   try {
     const slug = /^\/journal\/([a-z0-9-]+)$/.exec(path)?.[1];
     if (slug) {
       const built = await plainAsset(c, path);
-      if (built.ok) return asset(c, c.url.pathname);
+      if (built.ok) return asset(c, path);
       const post = await db.prepare(`SELECT * FROM posts WHERE slug = ?1 AND status = 'published'`).bind(slug).first<PostRow>();
       return post ? await postPage(c, post) : missing(c);
     }
-    if (!['/', '/journal', '/rss.xml', '/sitemap.xml'].includes(path)) return asset(c, c.url.pathname);
-    if (path !== c.url.pathname) return asset(c, c.url.pathname); // lets the assets layer send /journal/ to /journal
+    if (!['/', '/journal', '/rss.xml', '/sitemap.xml'].includes(path)) return asset(c, path);
     const mine = await published(db, path === '/' ? 3 : 1000);
     if (!mine.length) return asset(c, path);
     const all = [...mine, ...(await builtIn(c))].sort(newestFirst);
@@ -67,7 +68,7 @@ export async function withPosts(c: Ctx): Promise<Response> {
     return send(fillSlot(await page.text(), 'journal', path === '/' ? homeHtml(all) : listHtml(all)), HTML);
   } catch (e) {
     console.error('journal', e);
-    return asset(c, c.url.pathname);
+    return asset(c, path);
   }
 }
 

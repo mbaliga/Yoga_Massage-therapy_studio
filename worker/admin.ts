@@ -78,10 +78,10 @@ const STATUS = { pending: '○ Waiting', confirmed: '● Confirmed', declined: '
 function requestItem(c: Ctx, r: RequestRow, fresh: boolean): string {
   const tz = c.settings.place.timezone;
   const actions = { pending: button('confirm', 'Confirm', 'main') + button('decline', 'Decline'), confirmed: button('cancel', 'Cancel it'), declined: button('restore', 'Put it back'), cancelled: button('restore', 'Put it back') }[r.status];
-  return `<li id="r-${r.id}"${fresh ? ' class="fresh"' : ''}><h3>${r.start === null ? 'No time picked' : esc(when(r.start, tz))}</h3>
+  return `<li id="r-${r.id}"><h3>${r.start === null ? 'No time picked' : esc(when(r.start, tz))}</h3>
 <p>${esc(r.name)} · ${esc(r.offer_name)} · ${formatName(r.format)}</p>
 ${r.preferred ? `<p class="said"><span>When</span> ${esc(r.preferred).replace(/\n/g, '<br>')}</p>` : ''}${r.note ? `<p class="said"><span>Note</span> ${esc(r.note).replace(/\n/g, '<br>')}</p>` : ''}
-<p class="small">${STATUS[r.status]} · ${esc(r.email)}${r.zone && r.zone !== tz ? ` · lives by ${esc(zoneName(r.zone))}` : ''} · ${ref(r.id)}</p>
+<p class="small">${STATUS[r.status]} · ${esc(r.email)}${r.zone && r.zone !== tz ? ` · is on ${esc(zoneName(r.zone))}` : ''} · ${ref(r.id)}</p>
 <div class="row"><a class="act${fresh ? ' main' : ''}" href="${esc(letterTo(c, r))}">Write to them</a><form method="post" action="/admin/requests/${r.id}">${actions}</form>
 <details><summary>Delete</summary><form method="post" action="/admin/requests/${r.id}"><p class="small">Otherwise it is deleted by itself on ${longDate(new Date(r.delete_after).toISOString())}.</p>${button('delete', 'Yes, delete for good')}</form></details></div></li>`;
 }
