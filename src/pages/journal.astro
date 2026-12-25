@@ -1,33 +1,25 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getCollection } from 'astro:content';
-import { u } from '../site';
-const posts = (await getCollection('journal')).sort((a, b) => +b.data.date - +a.data.date);
-const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+import Gap from '../components/Gap.astro';
+import { listHtml, mark } from '../lib/journal.ts';
+import { posts } from '../posts.ts';
+import { settings, u } from '../site.ts';
+const slot = mark('journal');
+const list = slot.open + listHtml(await posts(), u) + slot.close;
 ---
-<Base title="Journal" description="Notes on yoga, food and rest." current="journal">
+<Base title="Journal" description={`Journal entries from Kris at ${settings.name}.`} current="journal" path="/journal">
   <section class="col sec">
     <h1>Journal</h1>
-    <p class="lede">Notes from practice, the kitchen and the slower parts of the day. Daily pictures live on <a href="https://instagram.com/">Instagram</a>.</p>
-    {posts.some((p) => p.data.sample) && <p class="note">Sample posts, to show the format.</p>}
-    <ul class="rule list">
-      {posts.map((p) => (
-        <li>
-          <a href={u('/journal/' + p.id)}>
-            <span class="mute meta">{day(p.data.date)} · {p.data.theme}</span>
-            <h2>{p.data.title}</h2>
-            <p class="mute">{p.data.summary}</p>
-          </a>
-        </li>
-      ))}
-    </ul>
+    {settings.instagram && <p class="lede">More pictures on <a href={settings.instagram}>Instagram</a>.</p>}
+    <Fragment set:html={list} />
+    <Gap>Kris writes the first entry in <code>/admin/journal</code>, or sends one with a picture.</Gap>
+    <a class="act quiet" href="/rss.xml">Follow by RSS</a>
   </section>
 </Base>
+<script>
+  import { initFilters } from '../scripts/filters.ts';
+  initFilters();
+</script>
 <style>
-  .list { margin-top: 48px; }
-  .list a { text-decoration: none; display: block; }
-  .meta { font-size: 14px; }
-  .list h2 { margin: 6px 0 8px; transition: color .3s; }
-  .list a:hover h2 { color: var(--blue); }
-  .list p { margin: 0; }
+  .quiet { margin-top: 32px; }
 </style>

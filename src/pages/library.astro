@@ -1,44 +1,50 @@
 ---
 import Base from '../layouts/Base.astro';
-import { items } from '../data/library';
-import { money, u } from '../site';
-const kinds = [...new Set(items.map((i) => i.kind))];
+import Gap from '../components/Gap.astro';
+import { items } from '../data/library.ts';
+import { priceText } from '../lib/text.ts';
+import { settings, u } from '../site.ts';
+const shown = items.filter((i) => i.href);
+const kinds = [...new Set(shown.map((i) => i.kind))];
 ---
-<Base title="Library" description="Free playlists, recipes, practice cards and stickers." current="library">
+<Base title="Library" description="Things to use at home, chosen by Kris." current="library" path="/library">
   <section class="col sec">
     <h1>Library</h1>
-    <p class="lede">Things to use at home. Most of them free.</p>
-    <div class="tags" role="group" aria-label="Filter">
-      <button aria-pressed="true" data-k="">All</button>
-      {kinds.map((k) => <button aria-pressed="false" data-k={k}>{k}</button>)}
-    </div>
-    <p class="note">Sample shelf. "Soon" means not published yet.</p>
-    <ul class="rule items">
-      {items.map((i) => (
-        <li data-k={i.kind}>
-          <div><span class="mute kind">{i.kind}</span><h3>{i.title}</h3><p class="mute">{i.line}</p></div>
-          <span class="price">{i.price ? money(i.price) : 'Free'}</span>
-          {i.href ? <a class="act" href={i.href.startsWith('/') ? u(i.href) : i.href}>{i.action}</a> : <span class="mute soon">Soon</span>}
-        </li>
-      ))}
-    </ul>
+    {shown.length === 0 && <p class="empty">Nothing on the shelf yet.</p>}
+    {shown.length > 0 && (
+      <div>
+        {kinds.length > 1 && (
+          <div class="tags" role="group" aria-label="Filter by kind" data-filter="library">
+            <button type="button" aria-pressed="true" data-k="">All</button>
+            {kinds.map((k) => <button type="button" aria-pressed="false" data-k={k}>{k}</button>)}
+          </div>
+        )}
+        <ul class="rule items">
+          {shown.map((i) => (
+            <li data-tags={JSON.stringify([i.kind])}>
+              <div><span class="mute kind">{i.kind}</span><h2>{i.title}</h2><p class="mute">{i.line}</p></div>
+              <span class="price">{priceText(i.price, settings.currency)}</span>
+              <a class="act" href={i.href}>{i.action}<span class="vh">: {i.title}</span></a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+    <Gap>Real playlists, recipes, stickers or cards from Kris, each with a link or a file.</Gap>
+    {shown.length === 0 && <a class="act" href={u('/journal')}>Go to the journal</a>}
   </section>
 </Base>
 <script>
-  import { initLibrary } from '../scripts/library';
-  initLibrary();
+  import { initFilters } from '../scripts/filters.ts';
+  initFilters();
 </script>
 <style>
-  .tags { display: flex; gap: 6px 22px; flex-wrap: wrap; margin: 32px 0 8px; }
-  .tags button { border: 0; background: none; padding: 8px 0; min-height: 40px; color: var(--mute); font: 16px var(--sans); cursor: pointer; }
-  .tags button[aria-pressed='true'] { color: var(--ink); box-shadow: inset 0 -1px currentColor; }
   .items { margin-top: 24px; }
-  .items li { display: grid; grid-template-columns: minmax(0, 1fr) 72px 92px; gap: 20px; align-items: center; }
+  .items li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 20px; align-items: center; }
   .items li[hidden] { display: none; }
-  .kind { font-size: 13px; }
-  .items h3 { margin: 2px 0 4px; }
-  .items p { margin: 0; font-size: 15px; }
-  .price { font-size: 15px; color: var(--mute); white-space: nowrap; }
-  .soon { font-size: 15px; }
+  .kind { font-size: 14px; }
+  .items h2 { margin: 2px 0 4px; font-size: 21px; font-weight: 400; }
+  .items p { margin: 0; font-size: 16px; }
+  .price { font-size: 16px; color: var(--mute); white-space: nowrap; }
   @media (max-width: 520px) { .items li { grid-template-columns: minmax(0, 1fr) auto; } .items li > :last-child { grid-column: 1; } }
 </style>

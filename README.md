@@ -1,50 +1,51 @@
 # kris.health
 
-Website for Kris Health — yoga and massage therapy, a journal and a free library.
-Astro static site, deployed to Cloudflare (Workers static assets).
+The website of Kris Health: yoga and massage, a journal, a library and booking. An Astro site with a small Cloudflare Worker.
 
-## Structure
+It is in **draft**: many facts are still open. The preview marks them with ◌, and the launch build refuses to run while a required one is missing.
 
-| Page | File |
+- Questions for Kris: [docs/FOR_KRIS.md](docs/FOR_KRIS.md)
+- Putting it online: [docs/LAUNCH.md](docs/LAUNCH.md)
+
+## Everyday changes
+
+- **Any fact about Kris** (place, time zone, prices, hours, email): `src/settings.ts`, and nowhere else. `null` means not confirmed: the page leaves it out.
+- **Journal:** Kris writes at `/admin/journal`, with pictures. Or add a `.md` file to `src/content/journal/`:
+  ```md
+  ---
+  title: The title
+  date: 2027-01-15
+  summary: One sentence for the list.
+  tags: [Yoga]
+  cover: { src: ./tree.jpg, alt: What the picture shows }
+  ---
+  Text. Pictures lie next to the file: ![What it shows](./cup.jpg)
+  ```
+- **Library:** add an item to `src/data/library.ts`. It needs a real link, or a file in `public/library/`.
+
+## Commands
+
+| | |
 |---|---|
-| Home | `src/pages/index.astro` |
-| Yoga, Massage | `src/pages/yoga.astro`, `massage.astro` (shared layout `src/layouts/Service.astro`) |
-| Journal | `src/pages/journal.astro`, posts in `src/content/journal/*.md` |
-| Library | `src/pages/library.astro`, items in `src/data/library.ts` |
-| Book | `src/pages/book.astro` |
-| About, Privacy, 404 | `src/pages/` |
+| `npm run dev` | the site while you work on it (without the Worker) |
+| `npm test` | booking, times, sign-in, journal, launch check, colours |
+| `npm run check:launch` | what is still missing |
+| `npm run build` | builds `dist/`, draft or launch as the settings say |
+| `npm run single` | the whole site in one file: `dist-single/kris-health.html` |
+| `npm run deploy` | checks, builds and puts it online |
 
-## Everyday edits
+## How it fits together
 
-- **Location, timezone, email, prices, opening hours:** `src/site.ts`. Nothing else hard-codes them — change the city and timezone there when Kris moves.
-- **New journal post:** add a `.md` file to `src/content/journal/` with `title`, `date`, `summary`, `theme`.
-- **Library item:** add a line to `src/data/library.ts`. Leave `href` empty to show "Soon".
-- **Launch:** set `draft: false` in `src/site.ts` and remove the `sample: true` posts.
+| | |
+|---|---|
+| `src/pages`, `src/layouts`, `src/components` | the pages; `Gap.astro` marks what is missing, in draft only |
+| `src/lib` | time zones, free times, Markdown, lists and feeds, the launch check. Shared by pages, browser and Worker |
+| `worker/book.ts` | booking requests and letter sign-ups. One SQL statement both checks that a time is free and takes it |
+| `worker/journal.ts` | adds entries from `/admin` to the built pages. If the database fails, the built page is served |
+| `worker/admin.ts`, `worker/auth.ts` | Kris's side, behind Cloudflare Access; every request's signature is checked here too |
+| `migrations` | the database tables |
+| `drafts` | two example posts that an AI wrote. Not Kris's words, never built |
 
-## Run and deploy
+## Left for later
 
-```sh
-npm install
-npm run dev        # local preview
-npm run build      # outputs ./dist
-npm run deploy     # build + wrangler deploy (needs `npx wrangler login` once)
-```
-
-`PREVIEW=1 npm run build` produces flat `.html` files for previews.
-`npm run single` writes `dist-single/kris-health.html`: the whole site in one self-contained file (pages switch in place).
-
-## Domain: Porkbun → Cloudflare
-
-1. Add `kris.health` as a site in Cloudflare (free plan) and copy the two nameservers it gives.
-2. In Porkbun → Domain → Authoritative nameservers, replace Porkbun's with Cloudflare's. Wait for Cloudflare to show "Active".
-3. Deploy (`npm run deploy`), then in the Worker's settings add custom domains `kris.health` and `www.kris.health`.
-4. Email: Cloudflare Email Routing → forward `hello@kris.health` to Kris's inbox.
-5. Optional, later: transfer the registration itself to Cloudflare (`.health` is supported; premium-priced names may not transfer).
-
-## Not built yet (phase 2)
-
-- Booking and newsletter currently hand off to email (`mailto:`). Next: a Cloudflare Worker + D1 for requests and sign-ups, Stripe (EUR) for payment, calendar sync.
-- Shop checkout for apparel (EU print-on-demand) and paid downloads (merchant of record for EU VAT).
-- Postpartum care — removed for now; can return as a third service in `src/site.ts`.
-- `community.kris.health` — the opt-in practitioner directory and gig tool, as a separate app.
-- Brand: the sky-and-clouds look, colours and type are a placeholder direction until Kris's mood board.
+Payment, mail sent by the site, the shop, postpartum care (Madhav: not for now) and `community.kris.health`.

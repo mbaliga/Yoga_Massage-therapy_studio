@@ -1,15 +1,37 @@
 ---
+// Must stay true to worker/book.ts, worker/limits.ts and migrations/. Change them together.
 import Base from '../layouts/Base.astro';
-import { site } from '../site';
+import Gap from '../components/Gap.astro';
+import { settings } from '../site.ts';
+const { email, responsible, keepDays, name } = settings;
 ---
-<Base title="Privacy" description="What this site collects and why.">
+<Base title="Privacy" description="What this site keeps, why, and for how long." path="/privacy">
   <section class="col sec">
     <h1>Privacy</h1>
-    <p class="note">Draft for review before launch. Not legal advice.</p>
-    <p>This site has no ads, no tracking pixels and no third-party analytics.</p>
-    <h2>What we keep</h2>
-    <p>When you book or subscribe, your request reaches {site.name} by email. We keep your name, email and what you tell us about your session, only to arrange and give that session or send the letter you asked for.</p>
-    <h2>Your rights</h2>
-    <p>You can ask to see, correct or delete what we hold about you at any time by writing to {site.email}. We reply within 30 days.</p>
+    <p class="lede">No ads, no tracking, no analytics, and no cookies for visitors.</p>
+
+    <h2>When you ask for a session</h2>
+    <p>The site keeps your name, email, time zone, what you asked for and any note you add. It is used only to answer you and to hold the session. It is deleted {keepDays} days after the session, or {keepDays} days after you sent it if no time was set. Please don’t write health details in the note; you can talk about those with Kris.</p>
+    <p>If the form can’t reach the site, it opens your own mail app instead. Your message is then an ordinary email to Kris.</p>
+
+    <h2>When you ask for the letter</h2>
+    <p>The site keeps your email address until you ask for it to be removed. You can do that in reply to any letter.</p>
+
+    <h2>To keep the forms from being misused</h2>
+    <p>The site counts how often the forms are used from one connection. It keeps a scrambled code instead of your network address, and removes it within two days.</p>
+
+    <h2>On your own device</h2>
+    <p>If you press the sun or the moon, your browser remembers that choice. It isn’t sent anywhere.</p>
+
+    <h2>Who handles it</h2>
+    <p>{responsible ? `${responsible} is responsible for this site.` : ''} The site and its database run on Cloudflare, which also sees your network address when it delivers a page, as any web host does. Nothing is sold or passed on.</p>
+    {!responsible && <Gap>The person or business responsible for the site, with an address if the law where Kris works asks for one.</Gap>}
+
+    <h2>Your choice</h2>
+    <p>You can ask to see, correct or delete what {name} holds about you{email ? <Fragment>: write to <a href={`mailto:${email}`}>{email}</a></Fragment> : ''}. You can also complain to the data-protection authority where you live.</p>
+    {!email && <Gap>The address people can write to.</Gap>}
   </section>
 </Base>
+<style>
+  h2 { font-size: 23px; margin-top: 40px; margin-bottom: 8px; }
+</style>

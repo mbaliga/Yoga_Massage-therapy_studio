@@ -1,6 +1,33 @@
 {
-  // Cloudflare Workers static assets. `npm run deploy` builds and ships ./dist.
+  // The site and its Worker on Cloudflare. `npm run deploy` builds and ships both. Steps: docs/LAUNCH.md.
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "kris-health",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+
+  // Only the real address. A workers.dev address would be a second copy of the site.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "kris.health", "custom_domain": true }],
+
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash", // /yoga, as in the links and the sitemap
+    "not_found_handling": "404-page",
+    // The Worker only sees these. Every other page is a plain file.
+    "run_worker_first": ["/", "/journal", "/journal/*", "/rss.xml", "/sitemap.xml", "/media/*", "/api/*", "/admin", "/admin/*"]
+  },
+
+  // Every night: delete what the privacy page says is deleted.
+  "triggers": { "crons": ["15 3 * * *"] },
+  // Errors are logged, but not each visit: those lines would hold visitors' network addresses.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } }
+
+  // LAUNCH.md step 4: put a comma after the line above and take the slashes off these.
+  // Without them the site still works: the forms hand over to the visitor's mail app and /admin stays shut.
+  //
+  // "d1_databases": [{ "binding": "DB", "database_name": "kris-health", "database_id": "", "migrations_dir": "migrations" }],
+  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "kris-health-media" }],
+  // "vars": { "ACCESS_TEAM": "https://TEAM.cloudflareaccess.com", "ACCESS_AUD": "" }
 }

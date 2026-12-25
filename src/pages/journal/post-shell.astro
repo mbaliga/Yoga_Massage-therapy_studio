@@ -1,0 +1,5 @@
+---
+// The page the Worker fills for a post written in /admin. It is never served as it is (worker/journal.ts answers 404).
+import Post from '../../components/Post.astro';
+---
+<Post title="[[post:title]]" summary="[[post:summary]]" path="/journal/[[post:slug]]" iso="[[post:iso]]" date="[[post:date]]" tags="[[post:tags]]">[[post:body]]</Post>
